@@ -1,0 +1,132 @@
+package br.com.gestaoreceitas.service;
+
+import br.com.gestaoreceitas.dto.IngredienteRequest;
+import br.com.gestaoreceitas.exception.ConflitoException;
+import br.com.gestaoreceitas.exception.RecursoDuplicadoException;
+import br.com.gestaoreceitas.exception.RecursoNaoEncontradoException;
+import br.com.gestaoreceitas.model.Ingrediente;
+import br.com.gestaoreceitas.model.UnidadeMedida;
+import br.com.gestaoreceitas.repository.IngredienteRepository;
+import br.com.gestaoreceitas.repository.ReceitaIngredienteRepository;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+
+/**
+ * Regras de negócio de ingredientes.
+ *
+ * - Nome único (sem diferenciar maiúsculas).
+ * - Ingrediente usado em receitas não é excluído: deve ser desativado.
+ * - Se o ingrediente já é usado em receitas, a unidade só pode mudar para outra
+ *   da mesma grandeza (ex.: KG -> G), para não invalidar as quantidades das receitas.
+ */
+@Service
+public class IngredienteService {
+
+    private final IngredienteRepository ingredienteRepository;
+    private final ReceitaIngredienteRepository receitaIngredienteRepository;
+
+    public IngredienteService(IngredienteRepository ingredienteRepository,
+                              ReceitaIngredienteRepository receitaIngredienteRepository) {
+        this.ingredienteRepository = ingredienteRepository;
+        this.receitaIngredienteRepository = receitaIngredienteRepository;
+    }
+
+    /**
+     * Lista ingredientes, opcionalmente filtrando pelo nome.
+     *
+     * @param incluirInativos se false, retorna apenas os ativos
+     */
+    @Transactional(readOnly = true)
+    public List<Ingrediente> listar(String nome, boolean incluirInativos) {
+        String filtro = Textos.opcional(nome);
+        if (filtro == null) {
+            return incluirInativos
+                    ? ingredienteRepository.findAllByOrderByNomeAsc()
+                    : ingredienteRepository.findByAtivoTrueOrderByNomeAsc();
+        }
+        return incluirInativos
+                ? ingredienteRepository.findByNomeContainingIgnoreCaseOrderByNomeAsc(filtro)
+                : ingredienteRepository.findByNomeContainingIgnoreCaseAndAtivoTrueOrderByNomeAsc(filtro);
+    }
+
+    @Transactional(readOnly = true)
+    public Ingrediente buscarPorId(Long id) {
+        return ingredienteRepository.findById(id)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Ingrediente não encontrado."));
+    }
+
+    /** Cadastro feito por um usuário (não é pré-cadastrado). */
+    @Transactional
+    public Ingrediente criar(IngredienteRequest dados) {
+        String nome = Textos.normalizarNome(dados.nome());
+        if (ingredienteRepository.existsByNomeIgnoreCase(nome)) {
+            throw new RecursoDuplicadoException("nome", "Já existe um ingrediente com este nome.");
+        }
+        Ingrediente ingrediente = new Ingrediente(nome, dados.unidadeMedida(), dados.precoCompra(),
+                dados.quantidadeCompra(), false);
+        ingrediente.setEstoqueAtual(dados.estoqueAtual());
+        return ingredienteRepository.save(ingrediente);
+    }
+
+    /**
+     * Atualiza nome, unidade, preço, quantidade de compra e estoque.
+     * O recálculo dos custos das receitas que usam o ingrediente será feito
+     * na etapa de receitas.
+     */
+    @Transactional
+    public Ingrediente atualizar(Long id, IngredienteRequest dados) {
+        Ingrediente ingrediente = buscarPorId(id);
+
+        String nome = Textos.normalizarNome(dados.nome());
+        if (ingredienteRepository.existsByNomeIgnoreCaseAndIdNot(nome, id)) {
+            throw new RecursoDuplicadoException("nome", "Já existe um ingrediente com este nome.");
+        }
+
+        UnidadeMedida unidadeAtual = ingrediente.getUnidadeMedida();
+        UnidadeMedida novaUnidade = dados.unidadeMedida();
+        if (!unidadeAtual.isCompativelCom(novaUnidade)) {
+            long receitas = receitaIngredienteRepository.countByIngredienteId(id);
+            if (receitas > 0) {
+                throw new ConflitoException("O ingrediente é usado em " + receitas + " receita(s) medidas em "
+                        + unidadeAtual.getGrandeza().name().toLowerCase() + ". A nova unidade deve ser da mesma "
+                        + "grandeza (por exemplo, KG e G, ou L e ML).");
+            }
+        }
+
+        ingrediente.setNome(nome);
+        ingrediente.setUnidadeMedida(novaUnidade);
+        ingrediente.setPrecoCompra(dados.precoCompra());
+        ingrediente.setQuantidadeCompra(dados.quantidadeCompra());
+        ingrediente.setEstoqueAtual(dados.estoqueAtual());
+        return ingrediente;
+    }
+
+    /** Desativação lógica: o ingrediente some das listas, mas as receitas antigas continuam válidas. */
+    @Transactional
+    public Ingrediente desativar(Long id) {
+        Ingrediente ingrediente = buscarPorId(id);
+        ingrediente.setAtivo(false);
+        return ingrediente;
+    }
+
+    @Transactional
+    public Ingrediente reativar(Long id) {
+        Ingrediente ingrediente = buscarPorId(id);
+        ingrediente.setAtivo(true);
+        return ingrediente;
+    }
+
+    /** Exclusão física, permitida somente se nenhuma receita usar o ingrediente. */
+    @Transactional
+    public void excluir(Long id) {
+        Ingrediente ingrediente = buscarPorId(id);
+        long receitas = receitaIngredienteRepository.countByIngredienteId(id);
+        if (receitas > 0) {
+            throw new ConflitoException("O ingrediente é usado em " + receitas + " receita(s) e não pode ser "
+                    + "excluído. Desative-o para que não apareça em novas receitas.");
+        }
+        ingredienteRepository.delete(ingrediente);
+    }
+}
