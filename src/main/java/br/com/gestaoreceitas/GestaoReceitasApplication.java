@@ -1,4 +1,4 @@
-package br.com.gestao_receitas;
+package br.com.gestaoreceitas;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;

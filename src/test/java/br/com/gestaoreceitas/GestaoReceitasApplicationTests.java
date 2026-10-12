@@ -1,4 +1,4 @@
-package br.com.gestao_receitas;
+package br.com.gestaoreceitas;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
