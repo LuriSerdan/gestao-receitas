@@ -19,7 +19,8 @@ import org.springframework.web.bind.annotation.ResponseStatus;
         ReceitaWebController.class,
         IngredienteWebController.class,
         CategoriaWebController.class,
-        RelatorioWebController.class
+        RelatorioWebController.class,
+        AdminController.class
 })
 public class PaginasControllerAdvice {
 

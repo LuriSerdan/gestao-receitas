@@ -1,0 +1,454 @@
+# Gestão de Receitas Culinárias
+
+Aplicação web com API REST para cadastrar receitas, ingredientes e categorias, calcular o custo das
+receitas, definir a margem de lucro e obter o preço de venda sugerido, com autenticação de usuários,
+dashboard e relatórios.
+
+Projeto acadêmico da disciplina **Desenvolvimento Web 3**.
+
+---
+
+## Sumário
+
+1. [Tecnologias](#tecnologias)
+2. [Requisitos](#requisitos)
+3. [Configuração do banco de dados](#configuração-do-banco-de-dados)
+4. [Variáveis de ambiente](#variáveis-de-ambiente)
+5. [Como executar](#como-executar)
+6. [Usuário inicial](#usuário-inicial)
+7. [Testes automatizados](#testes-automatizados)
+8. [Arquitetura em camadas](#arquitetura-em-camadas)
+9. [Modelo de dados](#modelo-de-dados)
+10. [Regras de cálculo](#regras-de-cálculo)
+11. [Páginas e endpoints](#páginas-e-endpoints)
+12. [Segurança](#segurança)
+13. [Roteiro de demonstração](#roteiro-de-demonstração)
+14. [Solução de problemas](#solução-de-problemas)
+
+---
+
+## Tecnologias
+
+| Camada | Tecnologia |
+|---|---|
+| Linguagem | Java 21 |
+| Framework | Spring Boot 3.5.16 (Spring Web, Spring Data JPA, Spring Security, Bean Validation) |
+| Build | Maven (com Maven Wrapper: `mvnw` / `mvnw.cmd`) |
+| Banco de dados | MySQL 8 ou MariaDB (XAMPP) |
+| Interface | Thymeleaf, HTML5, CSS3, JavaScript, Bootstrap 5.3, Bootstrap Icons, Chart.js 4 |
+| Senhas | BCrypt |
+| Testes | JUnit 5, Mockito, AssertJ, MockMvc, Spring Security Test, H2 (somente nos testes) |
+
+As versões das bibliotecas Java são gerenciadas pelo Spring Boot (nenhuma versão fixa no `pom.xml`),
+o que garante compatibilidade entre elas.
+
+## Requisitos
+
+- **JDK 21** (por exemplo, Eclipse Temurin 21). Confira com `java -version`.
+- **MySQL 8** ou **XAMPP** (MySQL/MariaDB) rodando na porta 3306.
+- **IntelliJ IDEA** (Community ou Ultimate) ou apenas um terminal. Não é preciso instalar o Maven:
+  o projeto usa o Maven Wrapper.
+- **Internet** no navegador: Bootstrap, ícones, fonte e Chart.js são carregados por CDN.
+
+## Configuração do banco de dados
+
+### Opção A — XAMPP (mais simples)
+
+1. Abra o **XAMPP Control Panel** e clique em **Start** no módulo **MySQL**.
+2. Pronto: o XAMPP usa `root` sem senha na porta 3306, que é o padrão da aplicação.
+   O banco `gestao_receitas` é criado automaticamente na primeira execução
+   (`createDatabaseIfNotExist=true`).
+
+> O XAMPP usa **MariaDB**, compatível com o MySQL para este projeto. O Hibernate pode mostrar um aviso
+> de versão do banco no console; é apenas um aviso.
+
+### Opção B — MySQL Server com usuário próprio
+
+No MySQL Workbench, phpMyAdmin ou MySQL Command Line Client:
+
+```sql
+CREATE DATABASE IF NOT EXISTS gestao_receitas
+  CHARACTER SET utf8mb4
+  COLLATE utf8mb4_unicode_ci;
+
+CREATE USER IF NOT EXISTS 'gestao_app'@'localhost' IDENTIFIED BY 'TroqueEstaSenha123!';
+GRANT ALL PRIVILEGES ON gestao_receitas.* TO 'gestao_app'@'localhost';
+FLUSH PRIVILEGES;
+```
+
+Depois informe `DB_USERNAME=gestao_app` e `DB_PASSWORD=...` (veja a próxima seção).
+
+### Criação das tabelas e carga inicial
+
+- As tabelas são criadas e atualizadas pelo Hibernate (`spring.jpa.hibernate.ddl-auto=update`).
+- Na primeira execução é feita a **carga inicial**: 7 categorias e 18 ingredientes com preço,
+  quantidade e unidade de compra. A carga é registrada na tabela `cargas_iniciais` e **não se repete**
+  ao reiniciar; itens iniciais editados ou excluídos não são recriados.
+
+Tabelas esperadas: `usuarios`, `categorias`, `ingredientes`, `receitas`, `receita_ingredientes`,
+`cargas_iniciais`.
+
+## Variáveis de ambiente
+
+Nenhuma credencial fica no código. Todas têm um valor padrão para desenvolvimento local.
+
+| Variável | Padrão | Descrição |
+|---|---|---|
+| `DB_URL` | `jdbc:mysql://localhost:3306/gestao_receitas?createDatabaseIfNotExist=true&serverTimezone=America/Sao_Paulo` | Endereço JDBC do banco |
+| `DB_USERNAME` | `root` | Usuário do banco |
+| `DB_PASSWORD` | *(vazio)* | Senha do banco |
+| `ADMIN_EMAIL` | *(vazio)* | E-mail do primeiro administrador |
+| `ADMIN_SENHA` | *(vazio)* | Senha do primeiro administrador (8 a 72 caracteres) |
+| `ADMIN_NOME` | `Administrador` | Nome do primeiro administrador |
+| `PORT` | `8080` | Porta HTTP |
+| `SHOW_SQL` | `false` | `true` mostra no console os comandos SQL gerados |
+| `SESSION_COOKIE_SECURE` | `false` | `true` em produção com HTTPS |
+
+**No IntelliJ:** Run → Edit Configurations → `GestaoReceitasApplication` → *Environment variables*,
+por exemplo:
+
+```
+DB_PASSWORD=minhaSenha;ADMIN_EMAIL=admin@receitas.com;ADMIN_SENHA=UmaSenhaForte123
+```
+
+**No terminal do Windows (PowerShell):**
+
+```powershell
+$env:ADMIN_EMAIL="admin@receitas.com"; $env:ADMIN_SENHA="UmaSenhaForte123"; .\mvnw.cmd spring-boot:run
+```
+
+## Como executar
+
+### Pelo IntelliJ
+
+1. **File → Open** e selecione a pasta do projeto (o IntelliJ reconhece o `pom.xml`).
+2. **File → Project Structure → SDK**: selecione o JDK 21.
+3. Aguarde o Maven baixar as dependências (barra de progresso no canto inferior direito).
+4. Com o MySQL ligado, abra `GestaoReceitasApplication` e clique no ▶ verde.
+5. Acesse **http://localhost:8080**.
+
+### Pelo terminal
+
+```bash
+# Windows
+mvnw.cmd spring-boot:run
+
+# Linux / macOS
+./mvnw spring-boot:run
+```
+
+Para gerar o pacote executável: `mvnw.cmd clean package` e depois
+`java -jar target/gestao-receitas-0.0.1-SNAPSHOT.jar`.
+
+No console devem aparecer:
+
+```
+Carga inicial de categorias executada: 7 registro(s) inserido(s).      (só na primeira vez)
+Carga inicial de ingredientes executada: 18 registro(s) inserido(s).   (só na primeira vez)
+Started GestaoReceitasApplication in ... seconds
+```
+
+## Usuário inicial
+
+Não existe senha fixa no código. Há duas formas de entrar:
+
+1. **Administrador inicial** — defina `ADMIN_EMAIL` e `ADMIN_SENHA` e inicie a aplicação.
+   Se ainda não existir nenhum administrador, ele é criado (a senha nunca aparece no log).
+   Depois do primeiro início, **remova `ADMIN_SENHA`** das variáveis: ela passa a ser ignorada.
+2. **Cadastro público** — em http://localhost:8080/cadastro qualquer pessoa cria uma conta com perfil
+   **USUARIO**. Não é possível criar um administrador por esse caminho.
+
+| Perfil | Pode |
+|---|---|
+| USUARIO | Usar todo o sistema: receitas, ingredientes, categorias, dashboard e relatórios |
+| ADMIN | Tudo do USUARIO + área administrativa (`/admin/usuarios`) |
+
+## Testes automatizados
+
+```bash
+mvnw.cmd test          # Windows
+./mvnw test            # Linux / macOS
+```
+
+No IntelliJ: botão direito em `src/test/java` → **Run 'All Tests'**.
+
+Os testes usam um banco **H2 em memória** (perfil `test`), então **não precisam do MySQL** e não
+alteram os seus dados.
+
+| Classe de teste | O que verifica |
+|---|---|
+| `CalculoCustoServiceTest` | Conversões g/kg e ml/L, unidades incompatíveis, custo por ingrediente, custo total e por porção, margem (0 ≤ m < 100), preço sugerido e lucro, incluindo o exemplo do enunciado |
+| `ReceitaServiceTest` | Cadastro com cálculo, validações (categoria, ingrediente inexistente, repetido, desativado, unidade incompatível), edição e recálculo quando o preço muda |
+| `CategoriaServiceTest`, `IngredienteServiceTest`, `UsuarioServiceTest` | Regras de negócio: nomes únicos, exclusão bloqueada, troca de unidade, cadastro com BCrypt |
+| `RelatorioServiceTest` | Médias, margem média, rankings e datas enviadas às consultas |
+| `RelatorioIntegracaoTest` | Consultas agregadas com registros gravados e filtros por período (datas inclusivas) |
+| `CargaInicialIntegracaoTest` | Carga inicial executada uma vez, sem duplicar |
+| `SegurancaIntegracaoTest` | Login válido/inválido, usuário desativado, CSRF, logout, 401/403, área admin |
+| `CategoriaApiIntegracaoTest`, `IngredienteApiIntegracaoTest`, `ReceitaApiIntegracaoTest` | Endpoints REST com persistência: códigos 200/201/204/400/401/403/404/409 |
+| `PaginasWebIntegracaoTest` | Renderização de todas as páginas, formulários, mensagens de validação e exclusões |
+
+## Arquitetura em camadas
+
+```
+br.com.gestaoreceitas
+├── model        Entidades JPA e enums
+├── repository   Acesso a dados (Spring Data JPA)
+├── service      Regras de negócio e cálculos
+├── controller   Páginas web (Thymeleaf) e API REST
+├── dto          Objetos de entrada e saída
+├── config       Configurações e carga inicial
+├── security     Autenticação e autorização
+└── exception    Exceções e tratamento centralizado de erros
+```
+
+| Camada | Responsabilidade | Principais classes |
+|---|---|---|
+| **model** | Representa as tabelas e os relacionamentos. Define chaves, restrições de unicidade, tipos `DECIMAL` e datas. Não contém regras de negócio. | `Usuario`, `Categoria`, `Ingrediente`, `Receita`, `ReceitaIngrediente`, `UnidadeMedida`, `Perfil` |
+| **repository** | Interfaces do Spring Data JPA. Fazem as consultas, inclusive as agregadas (COUNT, SUM, GROUP BY) dos relatórios. | `ReceitaRepository`, `IngredienteRepository`, ... |
+| **service** | Regras de negócio e cálculos, com transações (`@Transactional`). É a única camada que decide o que pode ou não ser feito. | `CalculoCustoService`, `ReceitaService`, `IngredienteService`, `CategoriaService`, `RelatorioService`, `UsuarioService` |
+| **controller** | Recebe as requisições, valida a entrada (`@Valid`), chama o service e devolve uma página ou JSON. Não tem regra de negócio nem acessa o banco diretamente. | `ReceitaWebController`, `ReceitaApiController`, `DashboardController`, ... |
+| **dto** | Contratos de entrada (formulários e JSON, com Bean Validation) e de saída (respostas sem dados internos, como a senha). Evitam expor entidades JPA e recursão no JSON. | `ReceitaRequest`, `ReceitaResponse`, `ReceitaForm`, `RelatorioResponse`, `TotaisReceitas`, ... |
+| **config** | Configurações gerais: carga inicial idempotente, criação do primeiro administrador e formatação de valores em pt-BR. | `CargaInicialConfig`, `AdminInicialConfig`, `Formatador` |
+| **security** | Spring Security: login por formulário, sessão, BCrypt, regras de acesso e respostas 401/403 em JSON para a API. | `SecurityConfig`, `UsuarioDetailsService`, `UsuarioAutenticado` |
+| **exception** | Exceções de negócio e o tratamento centralizado que as converte em respostas HTTP padronizadas. | `ApiExceptionHandler`, `RegraNegocioException`, `ConflitoException`, ... |
+
+**Fluxo de uma requisição** (exemplo: salvar uma receita):
+
+```
+Navegador ──POST /receitas──▶ ReceitaWebController ──▶ ReceitaService ──▶ CalculoCustoService
+                               (valida o formulário)    (regras + transação)   (custos e preço)
+                                                              │
+                                                              ▼
+                                                     ReceitaRepository ──▶ MySQL
+```
+
+Injeção de dependência por construtor em todas as classes.
+
+## Modelo de dados
+
+```mermaid
+erDiagram
+    CATEGORIAS ||--o{ RECEITAS : "classifica"
+    RECEITAS ||--|{ RECEITA_INGREDIENTES : "possui"
+    INGREDIENTES ||--o{ RECEITA_INGREDIENTES : "é usado em"
+
+    USUARIOS {
+        bigint id PK
+        varchar nome
+        varchar email UK
+        varchar senha_hash "BCrypt"
+        varchar perfil "USUARIO ou ADMIN"
+        boolean ativo
+    }
+    CATEGORIAS {
+        bigint id PK
+        varchar nome UK
+        varchar descricao
+    }
+    INGREDIENTES {
+        bigint id PK
+        varchar nome UK
+        varchar unidade_medida "G, KG, ML, L, UN"
+        decimal preco_compra "12,2"
+        decimal quantidade_compra "12,3"
+        decimal estoque_atual "12,3"
+        boolean pre_cadastrado
+        boolean ativo "desativação lógica"
+    }
+    RECEITAS {
+        bigint id PK
+        varchar nome
+        bigint categoria_id FK
+        int porcoes
+        decimal margem_lucro "5,2"
+        decimal custo_total "15,4"
+        decimal custo_por_porcao "15,4"
+        decimal preco_venda_sugerido "15,4"
+        decimal lucro_estimado "15,4"
+        datetime data_criacao
+    }
+    RECEITA_INGREDIENTES {
+        bigint id PK
+        bigint receita_id FK
+        bigint ingrediente_id FK
+        decimal quantidade "12,3"
+        varchar unidade_medida
+        decimal custo "15,4"
+    }
+```
+
+- Uma receita pertence a **uma categoria** e tem **vários ingredientes**; um ingrediente pode estar em
+  **várias receitas**. A tabela `receita_ingredientes` guarda a quantidade e a unidade usadas.
+- Restrições: nomes únicos em categorias e ingredientes, e-mail único em usuários, e um ingrediente
+  no máximo uma vez por receita (`uk_receita_ingrediente`).
+- **Integridade**:
+  - categoria com receitas não pode ser excluída (HTTP 409);
+  - ingrediente usado em receitas não pode ser excluído — deve ser **desativado**;
+  - ingrediente usado só pode trocar de unidade dentro da mesma grandeza (kg ↔ g, L ↔ ml);
+  - excluir uma receita remove também os seus itens.
+
+## Regras de cálculo
+
+Todos os cálculos ficam no `CalculoCustoService`, usam `BigDecimal` e guardam 4 casas decimais;
+o arredondamento para 2 casas acontece só na apresentação.
+
+| Valor | Fórmula |
+|---|---|
+| Custo do ingrediente | preço de compra × quantidade usada (convertida para a unidade de compra) ÷ quantidade de compra |
+| Custo total | soma dos custos dos ingredientes |
+| Custo por porção | custo total ÷ porções |
+| Preço de venda sugerido | custo total ÷ (1 − margem ÷ 100) |
+| Lucro estimado | preço sugerido − custo total |
+
+- A **margem é o percentual de lucro sobre o preço de venda** (não um acréscimo sobre o custo) e deve
+  ser **≥ 0% e < 100%**.
+- Conversões só entre unidades compatíveis (g ↔ kg, ml ↔ L). Ingredientes em unidades (ex.: ovos)
+  não são convertidos para peso ou volume.
+- Ao alterar o preço, a quantidade ou a unidade de um ingrediente, **todas as receitas que o usam são
+  recalculadas**.
+- A quantidade de porções é fixa: não há ajuste de porções.
+
+**Exemplos**
+
+- 1 kg de farinha custa R$ 8,00 e a receita usa 250 g → custo da farinha = **R$ 2,00**.
+- Custo total R$ 100,00 com margem de 30% → preço sugerido **R$ 142,86** e lucro **R$ 42,86**.
+
+**Relatórios**: o sistema não registra vendas. Os valores dos relatórios são estimativas para uma
+produção de cada receita — **não são faturamento**. O filtro por período usa a **data de criação** das
+receitas, incluindo a data inicial e a data final.
+
+## Páginas e endpoints
+
+### Páginas (Thymeleaf)
+
+| Endereço | Página |
+|---|---|
+| `/login`, `/cadastro` | Login e cadastro público (únicas páginas sem login) |
+| `/` | Dashboard |
+| `/receitas`, `/receitas/nova`, `/receitas/{id}`, `/receitas/{id}/editar` | Receitas |
+| `/ingredientes`, `/ingredientes/novo`, `/ingredientes/{id}/editar` | Ingredientes |
+| `/categorias`, `/categorias/nova`, `/categorias/{id}/editar` | Categorias |
+| `/relatorios?inicio=AAAA-MM-DD&fim=AAAA-MM-DD` | Relatórios |
+| `/admin/usuarios` | Usuários (somente ADMIN) |
+
+### API REST
+
+Todos os endpoints (exceto os marcados como públicos) exigem login. A API usa a **mesma sessão** do
+login web: faça login em `/login` e use o cookie `JSESSIONID`. Requisições POST, PUT, PATCH e DELETE
+exigem o **token CSRF** no cabeçalho `X-CSRF-TOKEN` (obtido em `GET /api/auth/csrf`).
+
+| Método | Endpoint | Descrição | Respostas |
+|---|---|---|---|
+| GET | `/api/auth/csrf` | Token CSRF *(público)* | 200 |
+| POST | `/api/auth/cadastro` | Cadastro de usuário comum *(público)* | 201, 400, 409 |
+| GET | `/api/auth/me` | Usuário logado | 200, 401 |
+| GET | `/api/categorias?nome=` | Lista/busca categorias | 200 |
+| GET | `/api/categorias/{id}` | Detalhe | 200, 404 |
+| POST | `/api/categorias` | Cria | 201, 400, 409 |
+| PUT | `/api/categorias/{id}` | Atualiza | 200, 400, 404, 409 |
+| DELETE | `/api/categorias/{id}` | Exclui (bloqueado se houver receitas) | 204, 404, 409 |
+| GET | `/api/ingredientes?nome=&incluirInativos=` | Lista/busca ingredientes | 200 |
+| GET | `/api/ingredientes/unidades` | Unidades aceitas | 200 |
+| GET | `/api/ingredientes/{id}` | Detalhe | 200, 404 |
+| POST | `/api/ingredientes` | Cria | 201, 400, 409 |
+| PUT | `/api/ingredientes/{id}` | Atualiza e recalcula as receitas | 200, 400, 404, 409 |
+| PATCH | `/api/ingredientes/{id}/desativar` · `/reativar` | Desativação lógica | 200, 404 |
+| DELETE | `/api/ingredientes/{id}` | Exclui (bloqueado se usado) | 204, 404, 409 |
+| GET | `/api/receitas?nome=&categoriaId=` | Lista/busca receitas | 200 |
+| GET | `/api/receitas/{id}` | Detalhe com ingredientes e custos | 200, 404 |
+| POST | `/api/receitas` | Cria e calcula | 201, 400 |
+| PUT | `/api/receitas/{id}` | Atualiza e recalcula | 200, 400, 404 |
+| DELETE | `/api/receitas/{id}` | Exclui | 204, 404 |
+| POST | `/api/receitas/simular` | Calcula sem salvar | 200, 400 |
+| GET | `/api/relatorios?inicio=&fim=` | Relatório do período | 200, 400 |
+| GET | `/api/relatorios/dashboard` | Indicadores do dashboard | 200 |
+
+Sem login, a API responde **401** em JSON; sem permissão ou sem CSRF, **403**. Erros seguem o formato:
+
+```json
+{
+  "status": 400,
+  "erro": "Dados inválidos",
+  "mensagem": "Verifique os campos informados.",
+  "campos": { "margemLucro": "A margem de lucro deve ser menor que 100%." },
+  "timestamp": "2026-10-13T10:00:00"
+}
+```
+
+**Exemplo de criação de receita:**
+
+```json
+POST /api/receitas
+{
+  "nome": "Bolo simples",
+  "categoriaId": 5,
+  "porcoes": 12,
+  "margemLucro": 40,
+  "modoPreparo": "Misture tudo e asse por 40 minutos.",
+  "ingredientes": [
+    { "ingredienteId": 1, "quantidade": 500, "unidadeMedida": "G" },
+    { "ingredienteId": 4, "quantidade": 3, "unidadeMedida": "UN" }
+  ]
+}
+```
+
+**Testando a API pelo navegador:** logado no sistema, abra o console (F12) em qualquer página interna:
+
+```js
+const h = { 'Content-Type': 'application/json',
+  [document.querySelector('meta[name=_csrf_header]').content]: document.querySelector('meta[name=_csrf]').content };
+fetch('/api/categorias', { method: 'POST', headers: h, body: JSON.stringify({ nome: 'Lanches' }) })
+  .then(r => r.json().then(b => console.log(r.status, b)));
+```
+
+## Segurança
+
+- Senhas com **BCrypt**; nenhuma senha em texto puro, no código ou no log.
+- **Login por formulário com sessão HTTP**; o ID da sessão é trocado no login (proteção contra
+  fixação de sessão) e o cookie é `HttpOnly` e `SameSite=Lax`.
+- **CSRF habilitado** em toda a aplicação, inclusive na API.
+- Todas as páginas e endpoints exigem login, exceto login, cadastro, arquivos estáticos e as rotas
+  públicas de autenticação.
+- Cadastro público só cria **USUARIO**; o primeiro **ADMIN** vem das variáveis de ambiente.
+- "E-mail inexistente" e "senha errada" mostram a mesma mensagem, para não revelar contas cadastradas.
+- A API nunca devolve entidades JPA nem a senha: sempre DTOs.
+
+## Roteiro de demonstração
+
+Tempo estimado: 10 a 15 minutos.
+
+1. **Início** — mostre o console: carga inicial e `Started GestaoReceitasApplication`.
+   No phpMyAdmin, mostre as tabelas e os 18 ingredientes iniciais.
+2. **Segurança** — acesse `http://localhost:8080/receitas` sem login → redireciona para o login.
+   Tente uma senha errada → mensagem de erro.
+3. **Cadastro** — crie uma conta em *Cadastre-se*. No phpMyAdmin, mostre que `senha_hash` começa com
+   `$2a$` e o perfil é `USUARIO`.
+4. **Ingredientes** — mostre a lista, a busca e o cadastro de um ingrediente
+   (ex.: *Cacau em pó*, 200 g por R$ 12,00). Tente um preço negativo → mensagem de validação.
+5. **Receita** — em *Receitas → Nova receita*, cadastre um bolo com farinha (500 g), ovos (3 un),
+   leite (240 ml) e açúcar (300 g), 12 porções e margem de 40%. Mostre o **resumo financeiro sendo
+   atualizado enquanto digita** e que ovos não aceitam gramas.
+6. **Cálculo** — no detalhe da receita, explique custo por ingrediente, custo total, custo por porção,
+   preço sugerido e lucro (fórmula na tela). Edite a margem para 50% e mostre o novo preço.
+7. **Recálculo automático** — altere o preço da farinha e volte à receita: o custo mudou.
+8. **Integridade** — tente excluir a farinha (usada) → aviso para desativar. Tente excluir a categoria
+   da receita → bloqueado.
+9. **Dashboard e relatórios** — mostre os indicadores, os gráficos, o filtro *Este mês* e a explicação
+   de que os valores não são faturamento.
+10. **API REST** — mostre `GET /api/receitas` no navegador e um `POST` pelo console (seção acima),
+    incluindo um erro 409 (categoria duplicada).
+11. **Administração** — entre com o administrador e mostre *Usuários*; com o usuário comum,
+    `/admin/usuarios` responde *Acesso negado*.
+12. **Testes** — rode `mvnw.cmd test` e mostre todos passando.
+
+## Solução de problemas
+
+| Problema | Solução |
+|---|---|
+| `Communications link failure` ou `Unable to open JDBC Connection` | O MySQL não está ligado ou a porta não é 3306. Ligue-o no XAMPP. |
+| `Access denied for user 'root'@'localhost'` | Informe `DB_PASSWORD` (ou `DB_USERNAME`) nas variáveis de ambiente. |
+| O IntelliJ diz que o arquivo não é executável | Botão direito no `pom.xml` → *Add as Maven Project* e selecione o JDK 21. |
+| `release version 21 not supported` | O projeto está usando um JDK antigo: selecione o JDK 21 em *Project Structure*. |
+| Página sem estilo ou sem gráficos | Os arquivos de Bootstrap e Chart.js vêm da internet (CDN). Verifique a conexão. |
+| Nenhum administrador criado | Defina `ADMIN_EMAIL` e `ADMIN_SENHA` (8+ caracteres) e reinicie. Só funciona se ainda não existir um ADMIN. |
+| Porta 8080 ocupada | Defina `PORT=8081` nas variáveis de ambiente. |

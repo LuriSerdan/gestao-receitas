@@ -10,6 +10,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
 import java.util.Locale;
 
 /** Regras de cadastro de usuários. */
@@ -51,6 +52,12 @@ public class UsuarioService {
     @Transactional(readOnly = true)
     public boolean existeAdministrador() {
         return usuarioRepository.existsByPerfil(Perfil.ADMIN);
+    }
+
+    /** Todos os usuários, em ordem alfabética (usado na área administrativa). */
+    @Transactional(readOnly = true)
+    public List<Usuario> listar() {
+        return usuarioRepository.findAllByOrderByNomeAsc();
     }
 
     @Transactional(readOnly = true)

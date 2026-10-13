@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout('Usuários', 'usuarios', ~{::main}, ~{})}">
+<body>
+<main class="pagina">
+
+    <div class="pagina-cabecalho">
+        <div>
+            <h1>Usuários</h1>
+            <p>Área restrita a administradores. As senhas são armazenadas apenas como hash BCrypt.</p>
+        </div>
+    </div>
+
+    <div class="cartao cartao-sem-borda">
+        <div class="table-responsive">
+            <table class="table tabela">
+                <thead>
+                <tr>
+                    <th>Nome</th>
+                    <th>E-mail</th>
+                    <th>Perfil</th>
+                    <th>Cadastrado em</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="u : ${usuarios}">
+                    <td class="fw-medium" th:text="${u.nome}">Nome</td>
+                    <td th:text="${u.email}">email@exemplo.com</td>
+                    <td>
+                        <span class="selo" th:classappend="${u.perfil == 'ADMIN'} ? 'selo-escuro' : 'selo-verde'"
+                              th:text="${u.perfil == 'ADMIN'} ? 'Administrador' : 'Usuário'">Usuário</span>
+                    </td>
+                    <td th:text="${@fmt.dataHora(u.dataCriacao)}">01/01/2026</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <p class="form-text mt-3">
+        <i class="bi bi-shield-lock"></i>
+        O cadastro público cria apenas usuários comuns. O primeiro administrador é criado na inicialização
+        pelas variáveis de ambiente ADMIN_EMAIL e ADMIN_SENHA.
+    </p>
+</main>
+</body>
+</html>

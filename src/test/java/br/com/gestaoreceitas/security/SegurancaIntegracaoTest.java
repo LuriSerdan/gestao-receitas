@@ -18,6 +18,8 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestBuilders.formLogin;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestBuilders.logout;
@@ -25,6 +27,7 @@ import static org.springframework.security.test.web.servlet.response.SecurityMoc
 import static org.springframework.security.test.web.servlet.response.SecurityMockMvcResultMatchers.unauthenticated;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
@@ -198,6 +201,27 @@ class SegurancaIntegracaoTest {
         void adminPassaPelaAutorizacao() throws Exception {
             // Ainda não existe página em /admin; o importante é não ser 403.
             mvc.perform(get("/api/admin/usuarios")).andExpect(status().isNotFound());
+        }
+
+        @Test
+        @WithUserDetails(value = EMAIL_ADMIN, setupBefore = TestExecutionEvent.TEST_EXECUTION)
+        @DisplayName("administrador vê a lista de usuários, sem senhas")
+        void adminVeListaDeUsuarios() throws Exception {
+            mvc.perform(get("/admin/usuarios"))
+                    .andExpect(status().isOk())
+                    .andExpect(view().name("admin/usuarios"))
+                    .andExpect(content().string(containsString(EMAIL_USUARIO)))
+                    .andExpect(content().string(containsString("Administração")))
+                    .andExpect(content().string(not(containsString("$2a$"))));
+        }
+
+        @Test
+        @WithUserDetails(value = EMAIL_USUARIO, setupBefore = TestExecutionEvent.TEST_EXECUTION)
+        @DisplayName("usuário comum não vê o menu de administração")
+        void usuarioComumNaoVeMenuAdmin() throws Exception {
+            mvc.perform(get("/"))
+                    .andExpect(status().isOk())
+                    .andExpect(content().string(not(containsString("/admin/usuarios"))));
         }
     }
 
