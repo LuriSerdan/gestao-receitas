@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout('Dashboard', 'dashboard', ~{::main}, ~{::script})}">
+<body>
+<main class="pagina" th:with="d=${dashboard}">
+
+    <div class="pagina-cabecalho">
+        <div>
+            <h1>Dashboard</h1>
+            <p>Visão geral das receitas, custos e preços.</p>
+        </div>
+        <div class="pagina-acoes">
+            <a th:href="@{/relatorios}" class="btn btn-contorno"><i class="bi bi-bar-chart-line"></i> Relatórios</a>
+            <a th:href="@{/receitas/nova}" class="btn btn-primario"><i class="bi bi-plus-lg"></i> Nova receita</a>
+        </div>
+    </div>
+
+    <!-- Indicadores -->
+    <div class="row g-3 mb-3">
+        <div class="col-6 col-xl-3">
+            <div class="cartao indicador">
+                <span class="indicador-icone"><i class="bi bi-journal-richtext"></i></span>
+                <div>
+                    <div class="indicador-rotulo">Receitas cadastradas</div>
+                    <div class="indicador-valor" th:text="${d.totalReceitas}">0</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-xl-3">
+            <div class="cartao indicador">
+                <span class="indicador-icone"><i class="bi bi-basket"></i></span>
+                <div>
+                    <div class="indicador-rotulo">Ingredientes ativos</div>
+                    <div class="indicador-valor" th:text="${d.totalIngredientes}">0</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-xl-3">
+            <div class="cartao indicador">
+                <span class="indicador-icone"><i class="bi bi-tags"></i></span>
+                <div>
+                    <div class="indicador-rotulo">Categorias</div>
+                    <div class="indicador-valor" th:text="${d.totalCategorias}">0</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-xl-3">
+            <div class="cartao indicador">
+                <span class="indicador-icone"><i class="bi bi-cash-coin"></i></span>
+                <div>
+                    <div class="indicador-rotulo">Custo médio das receitas</div>
+                    <div class="indicador-valor" th:text="${@fmt.moeda(d.custoMedio)}">R$ 0,00</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sem receitas ainda -->
+    <div class="cartao vazio" th:if="${d.totalReceitas == 0}">
+        <i class="bi bi-journal-plus"></i>
+        <p>Nenhuma receita cadastrada ainda. Os gráficos aparecem quando houver receitas.</p>
+        <a th:href="@{/receitas/nova}" class="btn btn-primario">Cadastrar a primeira receita</a>
+    </div>
+
+    <th:block th:if="${d.totalReceitas > 0}">
+        <div class="row g-3 mb-3">
+            <!-- Receitas recentes -->
+            <div class="col-lg-7">
+                <div class="cartao cartao-sem-borda h-100">
+                    <div class="cartao-cabecalho px-3 pt-3">
+                        <h2>Receitas recentes</h2>
+                        <a th:href="@{/receitas}" class="btn btn-sm btn-primario">Ver todas</a>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table tabela">
+                            <thead>
+                            <tr>
+                                <th>Receita</th>
+                                <th>Categoria</th>
+                                <th>Criada em</th>
+                                <th class="num">Custo</th>
+                                <th class="num">Preço sugerido</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="r : ${d.recentes}">
+                                <td><a th:href="@{/receitas/{id}(id=${r.id})}" th:text="${r.nome}">Receita</a></td>
+                                <td><span class="selo selo-verde" th:text="${r.categoriaNome}">Categoria</span></td>
+                                <td th:text="${@fmt.data(r.dataCriacao)}">01/01/2026</td>
+                                <td class="num" th:text="${@fmt.moeda(r.custoTotal)}">R$ 0,00</td>
+                                <td class="num fw-semibold" th:text="${@fmt.moeda(r.precoVendaSugerido)}">R$ 0,00</td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Receitas por categoria -->
+            <div class="col-lg-5">
+                <div class="cartao h-100">
+                    <div class="cartao-cabecalho">
+                        <h2>Receitas por categoria</h2>
+                    </div>
+                    <div class="grafico"><canvas id="grafico-categorias" aria-label="Receitas por categoria"></canvas></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-3">
+            <!-- Comparativo de custos -->
+            <div class="col-lg-6">
+                <div class="cartao h-100">
+                    <div class="cartao-cabecalho">
+                        <h2>Comparativo de custo das receitas</h2>
+                        <small>Até 10 receitas de maior custo</small>
+                    </div>
+                    <div class="grafico"><canvas id="grafico-custos" aria-label="Custo e preço sugerido por receita"></canvas></div>
+                </div>
+            </div>
+
+            <!-- Maior custo -->
+            <div class="col-md-6 col-lg-3">
+                <div class="cartao h-100">
+                    <div class="cartao-cabecalho"><h2>Maior custo</h2></div>
+                    <ul class="ranking">
+                        <li th:each="item : ${d.maioresCustos}">
+                            <div class="ranking-topo">
+                                <div>
+                                    <a th:href="@{/receitas/{id}(id=${item.receitaId})}" th:text="${item.nome}">Receita</a>
+                                    <small th:text="${item.categoriaNome}">Categoria</small>
+                                </div>
+                                <strong th:text="${@fmt.moeda(item.valor)}">R$ 0,00</strong>
+                            </div>
+                            <div class="barra"><span th:style="'width:' + ${item.percentual} + '%'"></span></div>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Maior lucro -->
+            <div class="col-md-6 col-lg-3">
+                <div class="cartao h-100">
+                    <div class="cartao-cabecalho"><h2>Maior lucro estimado</h2></div>
+                    <ul class="ranking">
+                        <li th:each="item : ${d.maioresLucros}">
+                            <div class="ranking-topo">
+                                <div>
+                                    <a th:href="@{/receitas/{id}(id=${item.receitaId})}" th:text="${item.nome}">Receita</a>
+                                    <small th:text="${item.categoriaNome}">Categoria</small>
+                                </div>
+                                <strong th:text="${@fmt.moeda(item.valor)}">R$ 0,00</strong>
+                            </div>
+                            <div class="barra clara"><span th:style="'width:' + ${item.percentual} + '%'"></span></div>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </th:block>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script th:src="@{/js/graficos.js}"></script>
+<script th:inline="javascript">
+    /*<![CDATA[*/
+    const categorias = /*[[${dashboard.receitasPorCategoria}]]*/ [];
+    const comparativo = /*[[${dashboard.comparativoCustos}]]*/ [];
+
+    if (document.getElementById('grafico-categorias')) {
+        Graficos.barrasHorizontais('grafico-categorias',
+            categorias.map(c => c.nome),
+            [{ label: 'Receitas', data: categorias.map(c => c.quantidade) }],
+            { inteiro: true });
+
+        Graficos.barras('grafico-custos',
+            comparativo.map(c => c.nome),
+            [
+                { label: 'Custo total', data: comparativo.map(c => c.custoTotal) },
+                { label: 'Preço sugerido', data: comparativo.map(c => c.precoVendaSugerido) }
+            ],
+            { moeda: true });
+    }
+    /*]]>*/
+</script>
+</body>
+</html>

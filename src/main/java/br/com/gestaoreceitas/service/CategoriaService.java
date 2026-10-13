@@ -10,7 +10,9 @@ import br.com.gestaoreceitas.repository.ReceitaRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /** Regras de negócio de categorias. */
 @Service
@@ -70,5 +72,15 @@ public class CategoriaService {
                     + "Mova essas receitas para outra categoria antes de excluir.");
         }
         categoriaRepository.delete(categoria);
+    }
+
+    /** Quantidade de receitas de cada categoria (categorias sem receitas não aparecem no mapa). */
+    @Transactional(readOnly = true)
+    public Map<Long, Long> contarReceitasPorCategoria() {
+        Map<Long, Long> contagem = new HashMap<>();
+        for (Object[] linha : receitaRepository.contarPorCategoria()) {
+            contagem.put((Long) linha[0], ((Number) linha[1]).longValue());
+        }
+        return contagem;
     }
 }

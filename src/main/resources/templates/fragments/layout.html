@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<!--/*
+  Layout das páginas internas.
+  Uso: <html th:replace="~{fragments/layout :: layout('Título', 'menu-ativo', ~{::main}, ~{::script})}">
+  - menu-ativo: dashboard | receitas | ingredientes | categorias | relatorios
+  - páginas sem scripts próprios passam ~{} no último parâmetro
+*/-->
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:fragment="layout(titulo, menu, conteudo, scripts)">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="_csrf" th:content="${_csrf.token}">
+    <meta name="_csrf_header" th:content="${_csrf.headerName}">
+    <title th:text="${titulo} + ' · Gestão de Receitas'">Gestão de Receitas</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<div class="app">
+
+    <aside class="sidebar" id="menu-lateral" aria-label="Menu principal">
+        <div class="sidebar-marca">
+            <span class="marca-icone" aria-hidden="true"><i class="bi bi-basket2-fill"></i></span>
+            <div>
+                <strong>Gestão de Receitas</strong>
+                <small>Custos e preço de venda</small>
+            </div>
+        </div>
+
+        <nav class="sidebar-menu">
+            <span class="menu-rotulo">Menu</span>
+            <a th:href="@{/}" th:classappend="${menu == 'dashboard'} ? 'ativo'">
+                <i class="bi bi-grid-1x2"></i><span>Dashboard</span>
+            </a>
+            <a th:href="@{/receitas}" th:classappend="${menu == 'receitas'} ? 'ativo'">
+                <i class="bi bi-journal-richtext"></i><span>Receitas</span>
+            </a>
+            <a th:href="@{/ingredientes}" th:classappend="${menu == 'ingredientes'} ? 'ativo'">
+                <i class="bi bi-basket"></i><span>Ingredientes</span>
+            </a>
+            <a th:href="@{/categorias}" th:classappend="${menu == 'categorias'} ? 'ativo'">
+                <i class="bi bi-tags"></i><span>Categorias</span>
+            </a>
+            <a th:href="@{/relatorios}" th:classappend="${menu == 'relatorios'} ? 'ativo'">
+                <i class="bi bi-bar-chart-line"></i><span>Relatórios</span>
+            </a>
+        </nav>
+
+        <form th:action="@{/logout}" method="post" class="sidebar-sair">
+            <button type="submit"><i class="bi bi-box-arrow-left"></i><span>Sair</span></button>
+        </form>
+    </aside>
+    <div class="sidebar-fundo" data-fechar-menu></div>
+
+    <div class="conteudo">
+        <header class="topo">
+            <button type="button" class="btn-menu" data-abrir-menu aria-label="Abrir menu"
+                    aria-controls="menu-lateral">
+                <i class="bi bi-list"></i>
+            </button>
+            <span class="topo-titulo">Gestão de Receitas</span>
+
+            <div class="topo-usuario">
+                <div class="usuario-info">
+                    <strong th:text="${usuarioNome}">Usuário</strong>
+                    <small sec:authorize="hasRole('ADMIN')">Administrador</small>
+                    <small sec:authorize="!hasRole('ADMIN')">Usuário</small>
+                </div>
+                <span class="avatar" th:text="${usuarioIniciais}" aria-hidden="true">U</span>
+                <form th:action="@{/logout}" method="post" class="m-0">
+                    <button type="submit" class="btn btn-sm btn-contorno" title="Sair do sistema">
+                        <i class="bi bi-box-arrow-right"></i> <span class="btn-sair-texto">Sair</span>
+                    </button>
+                </form>
+            </div>
+        </header>
+
+        <div class="mensagens" th:if="${sucesso != null or erro != null}">
+            <div th:if="${sucesso}" class="alert alert-success alert-dismissible fade show" role="alert">
+                <i class="bi bi-check-circle me-1"></i> <span th:text="${sucesso}"></span>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fechar"></button>
+            </div>
+            <div th:if="${erro}" class="alert alert-danger alert-dismissible fade show" role="alert">
+                <i class="bi bi-exclamation-triangle me-1"></i> <span th:text="${erro}"></span>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fechar"></button>
+            </div>
+        </div>
+
+        <main th:replace="${conteudo}">Conteúdo da página</main>
+    </div>
+</div>
+
+<!-- Confirmação de exclusão (usada pelos botões com data-excluir-url) -->
+<div class="modal fade" id="modal-excluir" tabindex="-1" aria-labelledby="modal-excluir-titulo" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title fs-5" id="modal-excluir-titulo">Confirmar exclusão</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-1">Deseja realmente excluir <strong data-excluir-nome></strong>?</p>
+                <p class="text-secondary small mb-0">Esta ação não pode ser desfeita.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-contorno" data-bs-dismiss="modal">Cancelar</button>
+                <form th:action="@{/}" method="post" id="form-excluir" class="m-0">
+                    <button type="submit" class="btn btn-perigo"><i class="bi bi-trash"></i> Excluir</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script th:src="@{/js/app.js}"></script>
+<th:block th:replace="${scripts}"></th:block>
+</body>
+</html>

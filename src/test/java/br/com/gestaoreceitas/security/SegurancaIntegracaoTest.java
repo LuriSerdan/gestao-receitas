@@ -167,7 +167,7 @@ class SegurancaIntegracaoTest {
         @WithUserDetails(value = EMAIL_USUARIO, setupBefore = TestExecutionEvent.TEST_EXECUTION)
         @DisplayName("usuário autenticado acessa a página inicial")
         void usuarioAcessaHome() throws Exception {
-            mvc.perform(get("/")).andExpect(status().isOk()).andExpect(view().name("home"));
+            mvc.perform(get("/")).andExpect(status().isOk()).andExpect(view().name("dashboard"));
         }
 
         @Test

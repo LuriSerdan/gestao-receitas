@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout('Categorias', 'categorias', ~{::main}, ~{})}">
+<body>
+<main class="pagina">
+
+    <div class="pagina-cabecalho">
+        <div>
+            <h1>Categorias</h1>
+            <p>Organize as receitas por tipo de prato.</p>
+        </div>
+        <div class="pagina-acoes">
+            <a th:href="@{/categorias/nova}" class="btn btn-primario"><i class="bi bi-plus-lg"></i> Nova categoria</a>
+        </div>
+    </div>
+
+    <div class="cartao cartao-sem-borda mb-3">
+        <form th:action="@{/categorias}" method="get" class="filtros" role="search">
+            <div class="busca">
+                <i class="bi bi-search"></i>
+                <input type="search" name="nome" th:value="${nome}" class="form-control"
+                       placeholder="Buscar categoria..." aria-label="Buscar categoria pelo nome">
+            </div>
+            <button type="submit" class="btn btn-primario"><i class="bi bi-funnel"></i> Buscar</button>
+            <a th:href="@{/categorias}" class="btn btn-contorno" th:if="${nome != null}">Limpar</a>
+        </form>
+    </div>
+
+    <div class="cartao vazio" th:if="${#lists.isEmpty(categorias)}">
+        <i class="bi bi-tags"></i>
+        <p>Nenhuma categoria encontrada.</p>
+        <a th:href="@{/categorias/nova}" class="btn btn-primario">Cadastrar categoria</a>
+    </div>
+
+    <div class="grade-categorias" th:unless="${#lists.isEmpty(categorias)}">
+        <div class="cartao categoria-cartao" th:each="c : ${categorias}"
+             th:with="total=${contagem.containsKey(c.id) ? contagem.get(c.id) : 0}">
+            <div class="d-flex align-items-center gap-2">
+                <span class="indicador-icone"><i class="bi bi-tag"></i></span>
+                <h3 th:text="${c.nome}">Categoria</h3>
+            </div>
+            <p th:text="${c.descricao} ?: 'Sem descrição.'">Descrição</p>
+            <div class="categoria-rodape">
+                <a th:href="@{/receitas(categoriaId=${c.id})}" class="selo selo-verde text-decoration-none">
+                    <span th:text="${total}">0</span>&nbsp;receita(s)
+                </a>
+                <div>
+                    <a th:href="@{/categorias/{id}/editar(id=${c.id})}" class="btn btn-icone" title="Editar">
+                        <i class="bi bi-pencil"></i>
+                    </a>
+                    <button type="button" class="btn btn-icone perigo" title="Excluir"
+                            th:if="${total == 0}"
+                            th:attr="data-excluir-url=@{/categorias/{id}/excluir(id=${c.id})},data-excluir-nome=${c.nome}">
+                        <i class="bi bi-trash"></i>
+                    </button>
+                    <span th:unless="${total == 0}" class="btn btn-icone disabled"
+                          title="Possui receitas vinculadas: mova-as antes de excluir">
+                        <i class="bi bi-lock"></i>
+                    </span>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+</body>
+</html>

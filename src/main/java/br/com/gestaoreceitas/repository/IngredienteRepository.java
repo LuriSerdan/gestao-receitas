@@ -20,4 +20,6 @@ public interface IngredienteRepository extends JpaRepository<Ingrediente, Long> 
     boolean existsByNomeIgnoreCaseAndIdNot(String nome, Long id);
 
     long countByPreCadastradoTrue();
+
+    long countByAtivoTrue();
 }

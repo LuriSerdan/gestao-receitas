@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(${receita != null ? 'Editar receita' : 'Nova receita'}, 'receitas', ~{::main}, ~{::script})}">
+<body>
+<main class="pagina">
+
+    <a th:href="${receita != null} ? @{/receitas/{id}(id=${receita.id})} : @{/receitas}" class="voltar">
+        <i class="bi bi-arrow-left"></i> <span th:text="${receita != null} ? ${receita.nome} : 'Receitas'">Receitas</span>
+    </a>
+
+    <div class="pagina-cabecalho">
+        <div>
+            <h1 th:text="${receita != null} ? 'Editar receita' : 'Nova receita'">Nova receita</h1>
+            <p>Os custos, o preço sugerido e o lucro são calculados automaticamente a partir dos ingredientes.</p>
+        </div>
+    </div>
+
+    <form th:object="${form}" method="post" id="form-receita" novalidate
+          th:action="${receita != null} ? @{/receitas/{id}(id=${receita.id})} : @{/receitas}"
+          th:attr="data-url-simular=@{/api/receitas/simular}">
+
+        <div class="alert alert-danger" th:if="${#fields.hasGlobalErrors()}" role="alert">
+            <p class="mb-0" th:each="mensagem : ${#fields.globalErrors()}" th:text="${mensagem}">Erro</p>
+        </div>
+        <div class="alert alert-warning" th:if="${#fields.hasErrors('*')} and ${!#fields.hasGlobalErrors()}" role="alert">
+            Verifique os campos destacados abaixo.
+        </div>
+
+        <div class="row g-3">
+            <div class="col-lg-8">
+
+                <!-- Dados da receita -->
+                <div class="cartao mb-3">
+                    <div class="cartao-cabecalho"><h2>Dados da receita</h2></div>
+                    <div class="row g-3">
+                        <div class="col-md-8">
+                            <label for="nome" class="form-label">Nome</label>
+                            <input type="text" th:field="*{nome}" class="form-control" maxlength="150" required
+                                   th:classappend="${#fields.hasErrors('nome')} ? 'is-invalid'">
+                            <div class="invalid-feedback" th:errors="*{nome}"></div>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="categoriaId" class="form-label">Categoria</label>
+                            <select th:field="*{categoriaId}" class="form-select" required
+                                    th:classappend="${#fields.hasErrors('categoriaId')} ? 'is-invalid'">
+                                <option value="">Selecione...</option>
+                                <option th:each="c : ${categorias}" th:value="${c.id}" th:text="${c.nome}">Categoria</option>
+                            </select>
+                            <div class="invalid-feedback" th:errors="*{categoriaId}"></div>
+                        </div>
+                        <div class="col-6 col-md-4">
+                            <label for="porcoes" class="form-label">Porções produzidas</label>
+                            <input type="number" th:field="*{porcoes}" class="form-control" min="1" max="10000" step="1"
+                                   required th:classappend="${#fields.hasErrors('porcoes')} ? 'is-invalid'">
+                            <div class="invalid-feedback" th:errors="*{porcoes}"></div>
+                        </div>
+                        <div class="col-6 col-md-4">
+                            <label for="margemLucro" class="form-label">Margem de lucro (%)</label>
+                            <input type="number" th:field="*{margemLucro}" class="form-control" min="0" max="99.99"
+                                   step="0.01" required
+                                   th:classappend="${#fields.hasErrors('margemLucro')} ? 'is-invalid'">
+                            <div class="invalid-feedback" th:errors="*{margemLucro}"></div>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="imagemUrl" class="form-label">Imagem (endereço, opcional)</label>
+                            <input type="url" th:field="*{imagemUrl}" class="form-control" maxlength="500"
+                                   placeholder="https://..."
+                                   th:classappend="${#fields.hasErrors('imagemUrl')} ? 'is-invalid'">
+                            <div class="invalid-feedback" th:errors="*{imagemUrl}"></div>
+                        </div>
+                        <div class="col-12">
+                            <label for="descricao" class="form-label">Descrição</label>
+                            <textarea th:field="*{descricao}" class="form-control" rows="2" maxlength="5000"
+                                      th:classappend="${#fields.hasErrors('descricao')} ? 'is-invalid'"></textarea>
+                            <div class="invalid-feedback" th:errors="*{descricao}"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Ingredientes -->
+                <div class="cartao mb-3">
+                    <div class="cartao-cabecalho">
+                        <h2>Ingredientes</h2>
+                        <button type="button" class="btn btn-sm btn-contorno" id="adicionar-item">
+                            <i class="bi bi-plus-lg"></i> Adicionar ingrediente
+                        </button>
+                    </div>
+
+                    <div class="alert alert-danger py-2" th:if="${#fields.hasErrors('itens')}" th:errors="*{itens}">
+                        Adicione pelo menos um ingrediente.
+                    </div>
+
+                    <div class="item-cabecalho" aria-hidden="true">
+                        <span>Ingrediente</span><span>Quantidade</span><span>Unidade</span>
+                        <span class="text-end">Custo</span><span></span>
+                    </div>
+
+                    <div id="lista-itens">
+                        <div class="item-linha" data-item th:each="item, st : *{itens}">
+                            <div class="item-ingrediente-campo">
+                                <label class="item-rotulo">Ingrediente</label>
+                                <select class="form-select" data-campo="ingredienteId" aria-label="Ingrediente"
+                                        th:field="*{itens[__${st.index}__].ingredienteId}"
+                                        th:classappend="${#fields.hasErrors('itens[__${st.index}__].ingredienteId')} ? 'is-invalid'">
+                                    <option value="">Selecione...</option>
+                                    <option th:each="ing : ${ingredientes}" th:value="${ing.id}"
+                                            th:text="${ing.ativo} ? ${ing.nome} : ${ing.nome} + ' (desativado)'"
+                                            th:attr="data-unidade=${ing.unidadeMedida},data-grandeza=${ing.grandeza}">Ingrediente</option>
+                                </select>
+                                <div class="invalid-feedback" th:errors="*{itens[__${st.index}__].ingredienteId}"></div>
+                            </div>
+                            <div>
+                                <label class="item-rotulo">Quantidade</label>
+                                <input type="number" class="form-control" data-campo="quantidade" min="0" step="any"
+                                       aria-label="Quantidade utilizada"
+                                       th:field="*{itens[__${st.index}__].quantidade}"
+                                       th:classappend="${#fields.hasErrors('itens[__${st.index}__].quantidade')} ? 'is-invalid'">
+                                <div class="invalid-feedback" th:errors="*{itens[__${st.index}__].quantidade}"></div>
+                            </div>
+                            <div>
+                                <label class="item-rotulo">Unidade</label>
+                                <select class="form-select" data-campo="unidadeMedida" aria-label="Unidade"
+                                        th:field="*{itens[__${st.index}__].unidadeMedida}"
+                                        th:classappend="${#fields.hasErrors('itens[__${st.index}__].unidadeMedida')} ? 'is-invalid'">
+                                    <option value="">Unid.</option>
+                                    <option th:each="u : ${unidades}" th:value="${u.codigo}" th:text="${u.sigla}"
+                                            th:attr="data-grandeza=${u.grandeza}">g</option>
+                                </select>
+                                <div class="invalid-feedback" th:errors="*{itens[__${st.index}__].unidadeMedida}"></div>
+                            </div>
+                            <div>
+                                <label class="item-rotulo">Custo</label>
+                                <div class="item-custo" data-custo>—</div>
+                            </div>
+                            <button type="button" class="btn btn-icone perigo" data-remover-item title="Remover ingrediente">
+                                <i class="bi bi-x-lg"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Modelo usado pelo JavaScript ao adicionar uma linha -->
+                    <template id="modelo-item">
+                        <div class="item-linha" data-item>
+                            <div class="item-ingrediente-campo">
+                                <label class="item-rotulo">Ingrediente</label>
+                                <select class="form-select" data-campo="ingredienteId" aria-label="Ingrediente">
+                                    <option value="">Selecione...</option>
+                                    <option th:each="ing : ${ingredientes}" th:value="${ing.id}"
+                                            th:text="${ing.ativo} ? ${ing.nome} : ${ing.nome} + ' (desativado)'"
+                                            th:disabled="${!ing.ativo}"
+                                            th:attr="data-unidade=${ing.unidadeMedida},data-grandeza=${ing.grandeza}">Ingrediente</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="item-rotulo">Quantidade</label>
+                                <input type="number" class="form-control" data-campo="quantidade" min="0" step="any"
+                                       aria-label="Quantidade utilizada">
+                            </div>
+                            <div>
+                                <label class="item-rotulo">Unidade</label>
+                                <select class="form-select" data-campo="unidadeMedida" aria-label="Unidade">
+                                    <option value="">Unid.</option>
+                                    <option th:each="u : ${unidades}" th:value="${u.codigo}" th:text="${u.sigla}"
+                                            th:attr="data-grandeza=${u.grandeza}">g</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="item-rotulo">Custo</label>
+                                <div class="item-custo" data-custo>—</div>
+                            </div>
+                            <button type="button" class="btn btn-icone perigo" data-remover-item title="Remover ingrediente">
+                                <i class="bi bi-x-lg"></i>
+                            </button>
+                        </div>
+                    </template>
+
+                    <p class="form-text mb-0 mt-2">
+                        A unidade deve ser compatível com a de compra do ingrediente: g e kg, ml e L, ou unidades.
+                    </p>
+                </div>
+
+                <!-- Modo de preparo -->
+                <div class="cartao mb-3">
+                    <div class="cartao-cabecalho"><h2>Modo de preparo</h2></div>
+                    <textarea th:field="*{modoPreparo}" class="form-control" rows="7" maxlength="20000"
+                              aria-label="Modo de preparo" placeholder="Descreva o passo a passo..."
+                              th:classappend="${#fields.hasErrors('modoPreparo')} ? 'is-invalid'"></textarea>
+                    <div class="invalid-feedback" th:errors="*{modoPreparo}"></div>
+                </div>
+            </div>
+
+            <!-- Resumo financeiro (atualizado automaticamente) -->
+            <div class="col-lg-4">
+                <div class="resumo">
+                    <div class="cartao">
+                        <div class="cartao-cabecalho"><h2>Resumo financeiro</h2></div>
+                        <div class="resumo-lista">
+                            <div class="item">
+                                <span>Custo total</span>
+                                <strong id="resumo-custo-total"
+                                        th:text="${receita != null} ? ${@fmt.moeda(receita.custoTotal)} : '—'">—</strong>
+                            </div>
+                            <div class="item">
+                                <span>Custo por porção</span>
+                                <strong id="resumo-custo-porcao"
+                                        th:text="${receita != null} ? ${@fmt.moeda(receita.custoPorPorcao)} : '—'">—</strong>
+                            </div>
+                            <div class="item">
+                                <span>Margem de lucro</span>
+                                <strong id="resumo-margem"
+                                        th:text="${receita != null} ? ${@fmt.percentual(receita.margemLucro)} : '—'">—</strong>
+                            </div>
+                            <div class="item">
+                                <span>Porções</span>
+                                <strong id="resumo-porcoes" th:text="*{porcoes} ?: '—'">—</strong>
+                            </div>
+                            <div class="resumo-destaque">
+                                <div>
+                                    <span>Preço de venda sugerido</span>
+                                    <strong id="resumo-preco"
+                                            th:text="${receita != null} ? ${@fmt.moeda(receita.precoVendaSugerido)} : '—'">—</strong>
+                                </div>
+                                <div>
+                                    <span>Lucro estimado</span>
+                                    <strong id="resumo-lucro"
+                                            th:text="${receita != null} ? ${@fmt.moeda(receita.lucroEstimado)} : '—'">—</strong>
+                                </div>
+                            </div>
+                        </div>
+                        <p class="resumo-status mt-3 mb-0" id="resumo-status" aria-live="polite"></p>
+                        <p class="resumo-nota">
+                            A margem é o percentual de lucro sobre o preço de venda.
+                            Preço sugerido = custo total ÷ (1 − margem ÷ 100).
+                        </p>
+                    </div>
+
+                    <div class="d-grid gap-2 mt-3">
+                        <button type="submit" class="btn btn-primario btn-lg">
+                            <i class="bi bi-check-lg"></i> Salvar receita
+                        </button>
+                        <a th:href="${receita != null} ? @{/receitas/{id}(id=${receita.id})} : @{/receitas}"
+                           class="btn btn-contorno">Cancelar</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+</main>
+
+<script th:src="@{/js/receita-form.js}"></script>
+</body>
+</html>

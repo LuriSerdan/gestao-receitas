@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout('Relatórios', 'relatorios', ~{::main}, ~{::script})}">
+<body>
+<main class="pagina" th:with="rel=${relatorio}">
+
+    <div class="pagina-cabecalho">
+        <div>
+            <h1>Relatórios</h1>
+            <p th:text="${rel.criterio}">Critério do período</p>
+        </div>
+        <div class="pagina-acoes">
+            <button type="button" class="btn btn-contorno" onclick="window.print()">
+                <i class="bi bi-printer"></i> Imprimir
+            </button>
+        </div>
+    </div>
+
+    <div class="cartao cartao-sem-borda mb-3">
+        <form th:action="@{/relatorios}" method="get" class="filtros">
+            <div>
+                <label for="inicio" class="form-label small mb-1">Data inicial</label>
+                <input type="date" id="inicio" name="inicio" class="form-control" th:value="${inicio}">
+            </div>
+            <div>
+                <label for="fim" class="form-label small mb-1">Data final</label>
+                <input type="date" id="fim" name="fim" class="form-control" th:value="${fim}">
+            </div>
+            <div class="d-flex gap-2 align-self-end">
+                <button type="submit" class="btn btn-primario"><i class="bi bi-funnel"></i> Filtrar</button>
+                <a th:href="@{/relatorios}" class="btn btn-contorno">Todo o período</a>
+            </div>
+        </form>
+        <div class="alert alert-danger m-3" th:if="${erroFiltro}" role="alert">
+            <span th:text="${erroFiltro}">Erro</span> Mostrando todo o período.
+        </div>
+    </div>
+
+    <!-- Indicadores do período -->
+    <div class="row g-3 mb-3">
+        <div class="col-6 col-xl-3">
+            <div class="cartao indicador">
+                <span class="indicador-icone"><i class="bi bi-journal-richtext"></i></span>
+                <div>
+                    <div class="indicador-rotulo">Receitas no período</div>
+                    <div class="indicador-valor" th:text="${rel.totalReceitas}">0</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-xl-3">
+            <div class="cartao indicador">
+                <span class="indicador-icone"><i class="bi bi-receipt"></i></span>
+                <div>
+                    <div class="indicador-rotulo">Custo total</div>
+                    <div class="indicador-valor" th:text="${@fmt.moeda(rel.custoTotal)}">R$ 0,00</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-xl-3">
+            <div class="cartao indicador">
+                <span class="indicador-icone"><i class="bi bi-calculator"></i></span>
+                <div>
+                    <div class="indicador-rotulo">Custo médio</div>
+                    <div class="indicador-valor" th:text="${@fmt.moeda(rel.custoMedio)}">R$ 0,00</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-xl-3">
+            <div class="cartao indicador">
+                <span class="indicador-icone"><i class="bi bi-graph-up-arrow"></i></span>
+                <div>
+                    <div class="indicador-rotulo">Lucro estimado total</div>
+                    <div class="indicador-valor" th:text="${@fmt.moeda(rel.lucroTotal)}">R$ 0,00</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="cartao vazio" th:if="${rel.totalReceitas == 0}">
+        <i class="bi bi-calendar-x"></i>
+        <p>Nenhuma receita criada neste período.</p>
+    </div>
+
+    <th:block th:if="${rel.totalReceitas > 0}">
+        <div class="row g-3 mb-3">
+            <div class="col-md-6 col-xl-4">
+                <div class="cartao h-100">
+                    <div class="cartao-cabecalho"><h2>Receitas com maior custo</h2></div>
+                    <ul class="ranking">
+                        <li th:each="item : ${rel.maioresCustos}">
+                            <div class="ranking-topo">
+                                <div>
+                                    <a th:href="@{/receitas/{id}(id=${item.receitaId})}" th:text="${item.nome}">Receita</a>
+                                    <small th:text="${item.categoriaNome}">Categoria</small>
+                                </div>
+                                <strong th:text="${@fmt.moeda(item.valor)}">R$ 0,00</strong>
+                            </div>
+                            <div class="barra"><span th:style="'width:' + ${item.percentual} + '%'"></span></div>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+            <div class="col-md-6 col-xl-4">
+                <div class="cartao h-100">
+                    <div class="cartao-cabecalho"><h2>Receitas com maior lucro estimado</h2></div>
+                    <ul class="ranking">
+                        <li th:each="item : ${rel.maioresLucros}">
+                            <div class="ranking-topo">
+                                <div>
+                                    <a th:href="@{/receitas/{id}(id=${item.receitaId})}" th:text="${item.nome}">Receita</a>
+                                    <small th:text="${item.categoriaNome}">Categoria</small>
+                                </div>
+                                <strong th:text="${@fmt.moeda(item.valor)}">R$ 0,00</strong>
+                            </div>
+                            <div class="barra clara"><span th:style="'width:' + ${item.percentual} + '%'"></span></div>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+            <div class="col-xl-4">
+                <div class="cartao cartao-sem-borda h-100">
+                    <div class="cartao-cabecalho px-3 pt-3"><h2>Categorias com mais receitas</h2></div>
+                    <div class="table-responsive">
+                        <table class="table tabela">
+                            <thead>
+                            <tr>
+                                <th>Categoria</th>
+                                <th class="num">Receitas</th>
+                                <th class="num">Custo médio</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="c : ${rel.categorias}">
+                                <td th:text="${c.nome}">Categoria</td>
+                                <td class="num" th:text="${c.quantidade}">0</td>
+                                <td class="num" th:text="${@fmt.moeda(c.custoMedio)}">R$ 0,00</td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="cartao mb-3">
+            <div class="cartao-cabecalho">
+                <h2>Comparativo de custos por categoria</h2>
+                <small>Custo total e custo médio das receitas do período</small>
+            </div>
+            <div class="grafico"><canvas id="grafico-categorias" aria-label="Custos por categoria"></canvas></div>
+        </div>
+
+        <div class="cartao cartao-sem-borda">
+            <div class="cartao-cabecalho px-3 pt-3">
+                <h2>Receitas do período</h2>
+                <small th:text="${rel.totalReceitas} + ' receita(s)'">0 receitas</small>
+            </div>
+            <div class="table-responsive">
+                <table class="table tabela">
+                    <thead>
+                    <tr>
+                        <th>Receita</th>
+                        <th>Categoria</th>
+                        <th>Criada em</th>
+                        <th class="num">Custo total</th>
+                        <th class="num">Margem</th>
+                        <th class="num">Preço sugerido</th>
+                        <th class="num">Lucro estimado</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="r : ${rel.receitas}">
+                        <td><a th:href="@{/receitas/{id}(id=${r.id})}" th:text="${r.nome}">Receita</a></td>
+                        <td th:text="${r.categoriaNome}">Categoria</td>
+                        <td th:text="${@fmt.data(r.dataCriacao)}">01/01/2026</td>
+                        <td class="num" th:text="${@fmt.moeda(r.custoTotal)}">R$ 0,00</td>
+                        <td class="num" th:text="${@fmt.percentual(r.margemLucro)}">0%</td>
+                        <td class="num fw-semibold" th:text="${@fmt.moeda(r.precoVendaSugerido)}">R$ 0,00</td>
+                        <td class="num" th:text="${@fmt.moeda(r.lucroEstimado)}">R$ 0,00</td>
+                    </tr>
+                    </tbody>
+                    <tfoot>
+                    <tr>
+                        <td colspan="3">Total</td>
+                        <td class="num" th:text="${@fmt.moeda(rel.custoTotal)}">R$ 0,00</td>
+                        <td></td>
+                        <td></td>
+                        <td class="num" th:text="${@fmt.moeda(rel.lucroTotal)}">R$ 0,00</td>
+                    </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+    </th:block>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script th:src="@{/js/graficos.js}"></script>
+<script th:inline="javascript">
+    /*<![CDATA[*/
+    const categorias = /*[[${relatorio.categorias}]]*/ [];
+    Graficos.barras('grafico-categorias',
+        categorias.map(c => c.nome),
+        [
+            { label: 'Custo total', data: categorias.map(c => c.custoTotal) },
+            { label: 'Custo médio', data: categorias.map(c => c.custoMedio) }
+        ],
+        { moeda: true });
+    /*]]>*/
+</script>
+</body>
+</html>

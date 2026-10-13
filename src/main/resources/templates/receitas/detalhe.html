@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(${receita.nome}, 'receitas', ~{::main}, ~{})}">
+<body>
+<main class="pagina" th:with="r=${receita}">
+
+    <a th:href="@{/receitas}" class="voltar"><i class="bi bi-arrow-left"></i> Receitas</a>
+
+    <div class="pagina-cabecalho">
+        <div>
+            <h1 th:text="${r.nome}">Receita</h1>
+            <div class="dados-receita mt-2">
+                <span class="selo selo-verde" th:text="${r.categoriaNome}">Categoria</span>
+                <span><i class="bi bi-calendar3"></i>Criada em <span th:text="${@fmt.data(r.dataCriacao)}">01/01/2026</span></span>
+                <span><i class="bi bi-people"></i>Rende <span th:text="${r.porcoes}">1</span> porç<span th:text="${r.porcoes == 1} ? 'ão' : 'ões'">ões</span></span>
+                <span th:if="${r.dataAtualizacao}"><i class="bi bi-clock-history"></i>Atualizada em <span th:text="${@fmt.dataHora(r.dataAtualizacao)}">01/01/2026</span></span>
+            </div>
+        </div>
+        <div class="pagina-acoes">
+            <a th:href="@{/receitas/{id}/editar(id=${r.id})}" class="btn btn-primario"><i class="bi bi-pencil"></i> Editar</a>
+            <button type="button" class="btn btn-contorno text-danger"
+                    th:attr="data-excluir-url=@{/receitas/{id}/excluir(id=${r.id})},data-excluir-nome=${r.nome}">
+                <i class="bi bi-trash"></i> Excluir
+            </button>
+        </div>
+    </div>
+
+    <div class="row g-3">
+        <div class="col-lg-8">
+            <div class="cartao mb-3" th:if="${r.descricao}">
+                <div class="cartao-cabecalho"><h2>Descrição</h2></div>
+                <p class="mb-0 texto-preparo" th:text="${r.descricao}">Descrição</p>
+            </div>
+
+            <div class="cartao cartao-sem-borda mb-3">
+                <div class="cartao-cabecalho px-3 pt-3">
+                    <h2>Ingredientes</h2>
+                    <small th:text="${#lists.size(r.ingredientes)} + ' item(ns)'">0 itens</small>
+                </div>
+                <div class="table-responsive">
+                    <table class="table tabela">
+                        <thead>
+                        <tr>
+                            <th>Ingrediente</th>
+                            <th class="num">Quantidade utilizada</th>
+                            <th class="num">Custo</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="item : ${r.ingredientes}">
+                            <td>
+                                <span th:text="${item.ingredienteNome}">Ingrediente</span>
+                                <span th:unless="${item.ingredienteAtivo}" class="selo selo-alerta ms-1">Desativado</span>
+                            </td>
+                            <td class="num" th:text="${@fmt.quantidade(item.quantidade)} + ' ' + ${item.unidadeSigla}">0 g</td>
+                            <td class="num" th:text="${@fmt.moeda(item.custo)}">R$ 0,00</td>
+                        </tr>
+                        </tbody>
+                        <tfoot>
+                        <tr>
+                            <td colspan="2">Custo total dos ingredientes</td>
+                            <td class="num" th:text="${@fmt.moeda(r.custoTotal)}">R$ 0,00</td>
+                        </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+
+            <div class="cartao">
+                <div class="cartao-cabecalho"><h2>Modo de preparo</h2></div>
+                <p class="mb-0 texto-preparo" th:if="${r.modoPreparo}" th:text="${r.modoPreparo}">Preparo</p>
+                <p class="mb-0 text-secondary" th:unless="${r.modoPreparo}">Modo de preparo não informado.</p>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="resumo">
+                <div class="detalhe-imagem" th:if="${r.imagemUrl}">
+                    <img th:src="${r.imagemUrl}" th:alt="${r.nome}">
+                </div>
+                <div class="cartao">
+                    <div class="cartao-cabecalho"><h2>Resumo financeiro</h2></div>
+                    <div class="resumo-lista">
+                        <div class="item">
+                            <span>Custo total</span>
+                            <strong th:text="${@fmt.moeda(r.custoTotal)}">R$ 0,00</strong>
+                        </div>
+                        <div class="item">
+                            <span>Custo por porção</span>
+                            <strong th:text="${@fmt.moeda(r.custoPorPorcao)}">R$ 0,00</strong>
+                        </div>
+                        <div class="item">
+                            <span>Margem de lucro</span>
+                            <strong th:text="${@fmt.percentual(r.margemLucro)}">0%</strong>
+                        </div>
+                        <div class="item">
+                            <span>Porções</span>
+                            <strong th:text="${r.porcoes}">1</strong>
+                        </div>
+                        <div class="resumo-destaque">
+                            <div>
+                                <span>Preço de venda sugerido</span>
+                                <strong th:text="${@fmt.moeda(r.precoVendaSugerido)}">R$ 0,00</strong>
+                            </div>
+                            <div>
+                                <span>Lucro estimado</span>
+                                <strong th:text="${@fmt.moeda(r.lucroEstimado)}">R$ 0,00</strong>
+                            </div>
+                        </div>
+                    </div>
+                    <p class="resumo-nota">
+                        A margem é o percentual de lucro sobre o preço de venda.
+                        Preço sugerido = custo total ÷ (1 − margem ÷ 100).
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+</body>
+</html>
