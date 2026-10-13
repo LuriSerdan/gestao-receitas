@@ -33,6 +33,9 @@ class IngredienteServiceTest {
     @Mock
     private ReceitaIngredienteRepository receitaIngredienteRepository;
 
+    @Mock
+    private ReceitaService receitaService;
+
     @InjectMocks
     private IngredienteService ingredienteService;
 
@@ -70,6 +73,7 @@ class IngredienteServiceTest {
                 requisicao("Farinha de trigo", UnidadeMedida.L, "8.00", "1")))
                 .isInstanceOf(ConflitoException.class);
         assertThat(farinha.getUnidadeMedida()).isEqualTo(UnidadeMedida.KG);
+        verify(receitaService, never()).recalcularPorIngrediente(any());
     }
 
     @Test
@@ -84,6 +88,7 @@ class IngredienteServiceTest {
         assertThat(atualizado.getUnidadeMedida()).isEqualTo(UnidadeMedida.G);
         assertThat(atualizado.getPrecoCompra()).isEqualByComparingTo("4.50");
         assertThat(atualizado.getQuantidadeCompra()).isEqualByComparingTo("500");
+        verify(receitaService).recalcularPorIngrediente(1L);
     }
 
     @Test

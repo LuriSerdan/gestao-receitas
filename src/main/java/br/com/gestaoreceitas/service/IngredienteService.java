@@ -26,11 +26,14 @@ public class IngredienteService {
 
     private final IngredienteRepository ingredienteRepository;
     private final ReceitaIngredienteRepository receitaIngredienteRepository;
+    private final ReceitaService receitaService;
 
     public IngredienteService(IngredienteRepository ingredienteRepository,
-                              ReceitaIngredienteRepository receitaIngredienteRepository) {
+                              ReceitaIngredienteRepository receitaIngredienteRepository,
+                              ReceitaService receitaService) {
         this.ingredienteRepository = ingredienteRepository;
         this.receitaIngredienteRepository = receitaIngredienteRepository;
+        this.receitaService = receitaService;
     }
 
     /**
@@ -71,9 +74,8 @@ public class IngredienteService {
     }
 
     /**
-     * Atualiza nome, unidade, preço, quantidade de compra e estoque.
-     * O recálculo dos custos das receitas que usam o ingrediente será feito
-     * na etapa de receitas.
+     * Atualiza nome, unidade, preço, quantidade de compra e estoque e recalcula
+     * os custos e preços sugeridos das receitas que usam o ingrediente.
      */
     @Transactional
     public Ingrediente atualizar(Long id, IngredienteRequest dados) {
@@ -100,6 +102,8 @@ public class IngredienteService {
         ingrediente.setPrecoCompra(dados.precoCompra());
         ingrediente.setQuantidadeCompra(dados.quantidadeCompra());
         ingrediente.setEstoqueAtual(dados.estoqueAtual());
+
+        receitaService.recalcularPorIngrediente(id);
         return ingrediente;
     }
 

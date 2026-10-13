@@ -1,13 +1,36 @@
 package br.com.gestaoreceitas.repository;
 
 import br.com.gestaoreceitas.model.Receita;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
-/**
- * Repositório de receitas. Nesta etapa é usado apenas para verificar vínculos
- * de categorias; as consultas de receitas entram na etapa de receitas.
- */
+import java.util.List;
+import java.util.Optional;
+
 public interface ReceitaRepository extends JpaRepository<Receita, Long> {
 
     long countByCategoriaId(Long categoriaId);
+
+    /**
+     * Busca por nome (parcial, sem diferenciar maiúsculas) e/ou categoria.
+     * Parâmetros nulos são ignorados. Mais recentes primeiro.
+     */
+    @Query("""
+            select r from Receita r
+            join fetch r.categoria c
+            where (:nome is null or lower(r.nome) like lower(concat('%', :nome, '%')))
+              and (:categoriaId is null or c.id = :categoriaId)
+            order by r.dataCriacao desc, r.id desc
+            """)
+    List<Receita> buscar(@Param("nome") String nome, @Param("categoriaId") Long categoriaId);
+
+    /** Receita com categoria e ingredientes carregados de uma vez (evita várias consultas). */
+    @EntityGraph(attributePaths = {"categoria", "itens", "itens.ingrediente"})
+    Optional<Receita> findComItensById(Long id);
+
+    /** Receitas que usam um ingrediente (para recalcular quando o preço dele muda). */
+    @Query("select distinct ri.receita from ReceitaIngrediente ri where ri.ingrediente.id = :ingredienteId")
+    List<Receita> findByIngredienteId(@Param("ingredienteId") Long ingredienteId);
 }
