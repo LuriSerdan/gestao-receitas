@@ -3,7 +3,7 @@ package br.com.gestaoreceitas.dto;
 import java.math.BigDecimal;
 import java.util.List;
 
-/** Indicadores da página inicial, todos calculados a partir do banco. */
+/** Indicadores da página inicial, todos obtidos do banco. */
 public record DashboardResponse(
         long totalReceitas,
         long totalIngredientes,
@@ -11,7 +11,7 @@ public record DashboardResponse(
         BigDecimal custoMedio,
         List<ReceitaResumoResponse> recentes,
         List<IndicadorCategoria> receitasPorCategoria,
-        List<ComparativoReceita> comparativoCustos,
+        List<ComparativoReceita> composicaoPreco,
         List<RankingItem> maioresCustos,
         List<RankingItem> maioresLucros
 ) {

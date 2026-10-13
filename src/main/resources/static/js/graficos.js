@@ -13,6 +13,7 @@ window.Graficos = (function () {
     function opcoesBase(opcoes, horizontal) {
         const eixoValor = {
             beginAtZero: true,
+            stacked: Boolean(opcoes.empilhado),
             grid: { color: GRADE },
             border: { display: false },
             ticks: {
@@ -22,6 +23,7 @@ window.Graficos = (function () {
             }
         };
         const eixoRotulo = {
+            stacked: Boolean(opcoes.empilhado),
             grid: { display: false },
             border: { display: false },
             ticks: { color: TEXTO, autoSkip: false, maxRotation: 45 }
@@ -37,7 +39,9 @@ window.Graficos = (function () {
                     labels: { color: TEXTO, usePointStyle: true, boxWidth: 8 }
                 },
                 tooltip: {
+                    mode: opcoes.empilhado ? 'index' : 'nearest',
                     callbacks: {
+                        footer: opcoes.rodape,
                         label: (contexto) => {
                             const valor = horizontal ? contexto.parsed.x : contexto.parsed.y;
                             return contexto.dataset.label + ': ' + (opcoes.moeda ? moeda(valor) : valor);
@@ -73,3 +77,23 @@ window.Graficos = (function () {
         barrasHorizontais: (id, rotulos, conjuntos, opcoes) => criar(id, rotulos, conjuntos, opcoes, true)
     };
 })();
+
+/** Barras empilhadas: custo (escuro) + lucro estimado (claro) = preço sugerido. */
+window.Graficos.composicaoPreco = function (id, itens) {
+    'use strict';
+    return window.Graficos.barras(id,
+        itens.map(function (i) { return i.nome; }),
+        [
+            { label: 'Custo dos ingredientes', data: itens.map(function (i) { return i.custoTotal; }) },
+            { label: 'Lucro estimado', data: itens.map(function (i) { return i.lucroEstimado; }) }
+        ],
+        {
+            moeda: true,
+            empilhado: true,
+            rodape: function (contextos) {
+                const item = itens[contextos[0].dataIndex];
+                return 'Preço sugerido: ' + Number(item.precoVendaSugerido)
+                    .toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+            }
+        });
+};

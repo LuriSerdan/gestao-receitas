@@ -112,10 +112,10 @@
             <div class="col-lg-6">
                 <div class="cartao h-100">
                     <div class="cartao-cabecalho">
-                        <h2>Comparativo de custo das receitas</h2>
-                        <small>Até 10 receitas de maior custo</small>
+                        <h2>Composição do preço sugerido</h2>
+                        <small>Custo + lucro estimado, 10 maiores preços</small>
                     </div>
-                    <div class="grafico"><canvas id="grafico-custos" aria-label="Custo e preço sugerido por receita"></canvas></div>
+                    <div class="grafico"><canvas id="grafico-custos" aria-label="Custo e lucro estimado que compõem o preço sugerido"></canvas></div>
                 </div>
             </div>
 
@@ -165,7 +165,7 @@
 <script th:inline="javascript">
     /*<![CDATA[*/
     const categorias = /*[[${dashboard.receitasPorCategoria}]]*/ [];
-    const comparativo = /*[[${dashboard.comparativoCustos}]]*/ [];
+    const composicao = /*[[${dashboard.composicaoPreco}]]*/ [];
 
     if (document.getElementById('grafico-categorias')) {
         Graficos.barrasHorizontais('grafico-categorias',
@@ -173,13 +173,7 @@
             [{ label: 'Receitas', data: categorias.map(c => c.quantidade) }],
             { inteiro: true });
 
-        Graficos.barras('grafico-custos',
-            comparativo.map(c => c.nome),
-            [
-                { label: 'Custo total', data: comparativo.map(c => c.custoTotal) },
-                { label: 'Preço sugerido', data: comparativo.map(c => c.precoVendaSugerido) }
-            ],
-            { moeda: true });
+        Graficos.composicaoPreco('grafico-custos', composicao);
     }
     /*]]>*/
 </script>
