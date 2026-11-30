@@ -27,6 +27,16 @@
         <div th:if="${param.cadastrado}" class="alert alert-success" role="alert">
             Cadastro realizado. Agora é só entrar.
         </div>
+        <div th:if="${param.adminCriado}" class="alert alert-success" role="alert">
+            Administrador criado. Entre com o e-mail e a senha que você acabou de cadastrar.
+        </div>
+        <div th:if="${param.adminConfigurado}" class="alert alert-info" role="alert">
+            O sistema já possui um administrador.
+        </div>
+        <div th:if="${semAdministrador}" class="alert alert-warning" role="alert">
+            <strong>Primeiro acesso:</strong> nenhum administrador foi configurado.
+            <a th:href="@{/primeiro-acesso}" class="alert-link">Configurar administrador</a>
+        </div>
 
         <!-- th:action insere automaticamente o token CSRF -->
         <form th:action="@{/login}" method="post" novalidate>

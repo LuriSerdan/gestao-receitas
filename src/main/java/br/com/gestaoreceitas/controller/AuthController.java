@@ -26,10 +26,12 @@ public class AuthController {
     }
 
     @GetMapping("/login")
-    public String login(Authentication authentication) {
+    public String login(Authentication authentication, Model model) {
         if (authentication != null && authentication.isAuthenticated()) {
             return "redirect:/";
         }
+        // Mostra o link da tela de primeiro acesso enquanto não houver administrador
+        model.addAttribute("semAdministrador", !usuarioService.existeAdministrador());
         return "auth/login";
     }
 

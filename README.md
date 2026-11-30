@@ -22,8 +22,9 @@ Projeto acadêmico da disciplina **Desenvolvimento Web 3**.
 10. [Regras de cálculo](#regras-de-cálculo)
 11. [Páginas e endpoints](#páginas-e-endpoints)
 12. [Segurança](#segurança)
-13. [Roteiro de demonstração](#roteiro-de-demonstração)
-14. [Solução de problemas](#solução-de-problemas)
+13. [Publicação na web (Render + TiDB Cloud)](#publicação-na-web-render--tidb-cloud)
+14. [Roteiro de demonstração](#roteiro-de-demonstração)
+15. [Solução de problemas](#solução-de-problemas)
 
 ---
 
@@ -97,9 +98,10 @@ Nenhuma credencial fica no código. Todas têm um valor padrão para desenvolvim
 | `DB_URL` | `jdbc:mysql://localhost:3306/gestao_receitas?createDatabaseIfNotExist=true&serverTimezone=America/Sao_Paulo` | Endereço JDBC do banco |
 | `DB_USERNAME` | `root` | Usuário do banco |
 | `DB_PASSWORD` | *(vazio)* | Senha do banco |
-| `ADMIN_EMAIL` | *(vazio)* | E-mail do primeiro administrador |
-| `ADMIN_SENHA` | *(vazio)* | Senha do primeiro administrador (8 a 72 caracteres) |
-| `ADMIN_NOME` | `Administrador` | Nome do primeiro administrador |
+| `ADMIN_EMAIL` | *(vazio)* | Opcional: e-mail do primeiro administrador (o normal é usar a tela de primeiro acesso) |
+| `ADMIN_SENHA` | *(vazio)* | Opcional: senha do primeiro administrador (8 a 72 caracteres) |
+| `ADMIN_NOME` | `Administrador` | Opcional: nome do primeiro administrador |
+| `DB_POOL_SIZE` | `5` | Máximo de conexões abertas com o banco |
 | `PORT` | `8080` | Porta HTTP |
 | `SHOW_SQL` | `false` | `true` mostra no console os comandos SQL gerados |
 | `SESSION_COOKIE_SECURE` | `false` | `true` em produção com HTTPS |
@@ -108,13 +110,13 @@ Nenhuma credencial fica no código. Todas têm um valor padrão para desenvolvim
 por exemplo:
 
 ```
-DB_PASSWORD=minhaSenha;ADMIN_EMAIL=admin@receitas.com;ADMIN_SENHA=UmaSenhaForte123
+DB_PASSWORD=minhaSenha
 ```
 
 **No terminal do Windows (PowerShell):**
 
 ```powershell
-$env:ADMIN_EMAIL="admin@receitas.com"; $env:ADMIN_SENHA="UmaSenhaForte123"; .\mvnw.cmd spring-boot:run
+$env:DB_PASSWORD="minhaSenha"; .\mvnw.cmd spring-boot:run
 ```
 
 ## Como executar
@@ -150,13 +152,19 @@ Started GestaoReceitasApplication in ... seconds
 
 ## Usuário inicial
 
-Não existe senha fixa no código. Há duas formas de entrar:
+Não existe senha fixa no código nem nas variáveis de ambiente. Tudo é feito pela interface:
 
-1. **Administrador inicial** — defina `ADMIN_EMAIL` e `ADMIN_SENHA` e inicie a aplicação.
-   Se ainda não existir nenhum administrador, ele é criado (a senha nunca aparece no log).
-   Depois do primeiro início, **remova `ADMIN_SENHA`** das variáveis: ela passa a ser ignorada.
-2. **Cadastro público** — em http://localhost:8080/cadastro qualquer pessoa cria uma conta com perfil
-   **USUARIO**. Não é possível criar um administrador por esse caminho.
+1. **Primeiro acesso (administrador)** — num banco novo, a tela de login mostra o aviso
+   *"Primeiro acesso: nenhum administrador foi configurado"* com o link **Configurar administrador**
+   (`/primeiro-acesso`). Preencha nome, e-mail e senha: o administrador é criado com a senha em BCrypt.
+   Assim que ele existe, a tela deixa de funcionar (redireciona para o login) e ninguém consegue criar
+   outro administrador por esse caminho. **Faça o primeiro acesso logo depois de subir um banco novo**,
+   principalmente na web: quem configurar primeiro se torna o administrador.
+2. **Cadastro público** — em `/cadastro` qualquer pessoa cria uma conta com perfil **USUARIO**.
+   Não é possível criar um administrador por esse caminho.
+
+*Alternativa opcional:* definir `ADMIN_EMAIL` e `ADMIN_SENHA` nas variáveis de ambiente antes da
+primeira inicialização também cria o administrador (as variáveis são ignoradas se já existir um).
 
 | Perfil | Pode |
 |---|---|
@@ -413,6 +421,52 @@ fetch('/api/categorias', { method: 'POST', headers: h, body: JSON.stringify({ no
 - "E-mail inexistente" e "senha errada" mostram a mesma mensagem, para não revelar contas cadastradas.
 - A API nunca devolve entidades JPA nem a senha: sempre DTOs.
 
+## Publicação na web (Render + TiDB Cloud)
+
+Para apresentar o sistema pela internet sem custo:
+
+| Parte | Serviço gratuito | Observação |
+|---|---|---|
+| Aplicação | **Render** (Web Service, plano Free, via `Dockerfile`) | "Dorme" após 15 minutos sem acesso; o primeiro acesso depois disso leva até ~1 minuto |
+| Banco de dados | **TiDB Cloud Starter** (compatível com MySQL) | Exige conexão com SSL; porta 4000 |
+
+O desenvolvimento local com XAMPP continua igual: os valores da web são informados apenas por
+variáveis de ambiente no Render.
+
+### 1. Banco no TiDB Cloud
+
+1. Crie um cluster **Starter**, compatibilidade **MySQL**, região **AWS N. Virginia (us-east-1)**.
+2. Em **Connect**, gere a senha e anote host, porta (4000) e usuário (com prefixo, ex.: `xxxx.root`).
+3. No **SQL Editor**: `CREATE DATABASE gestao_receitas;` (as tabelas são criadas pela aplicação).
+
+No lugar do phpMyAdmin, use o SQL Editor do TiDB Cloud, o MySQL Workbench ou a aba *Database* do IntelliJ.
+
+### 2. Aplicação no Render
+
+1. Em render.com, entre com o GitHub e clique em **New → Web Service**.
+2. Escolha o repositório `gestao-receitas`. **Language/Runtime: Docker**, **Region: Virginia**,
+   **Instance Type: Free**.
+3. Em **Environment Variables**:
+
+| Variável | Valor |
+|---|---|
+| `DB_URL` | `jdbc:mysql://HOST:4000/gestao_receitas?sslMode=VERIFY_IDENTITY&serverTimezone=America/Sao_Paulo` |
+| `DB_USERNAME` | usuário do TiDB (ex.: `xxxx.root`) |
+| `DB_PASSWORD` | senha do TiDB |
+| `SESSION_COOKIE_SECURE` | `true` |
+
+4. Clique em **Create Web Service** e acompanhe o log até aparecer `Started GestaoReceitasApplication`.
+5. Abra o endereço `https://<nome>.onrender.com`, faça o **primeiro acesso** e crie o administrador.
+
+O `Dockerfile` compila o projeto com Maven e Java 21 e roda o JAR limitando a memória da JVM
+(o plano gratuito tem 512 MB). A porta é lida da variável `PORT`, informada pelo Render, e
+`server.forward-headers-strategy=framework` mantém os redirecionamentos em HTTPS.
+
+### Antes de apresentar
+
+- Abra o site alguns minutos antes, para "acordar" o serviço.
+- Cada novo envio para a branch `main` do GitHub gera uma nova publicação automática no Render.
+
 ## Roteiro de demonstração
 
 Tempo estimado: 10 a 15 minutos.
@@ -450,5 +504,7 @@ Tempo estimado: 10 a 15 minutos.
 | O IntelliJ diz que o arquivo não é executável | Botão direito no `pom.xml` → *Add as Maven Project* e selecione o JDK 21. |
 | `release version 21 not supported` | O projeto está usando um JDK antigo: selecione o JDK 21 em *Project Structure*. |
 | Página sem estilo ou sem gráficos | Os arquivos de Bootstrap e Chart.js vêm da internet (CDN). Verifique a conexão. |
-| Nenhum administrador criado | Defina `ADMIN_EMAIL` e `ADMIN_SENHA` (8+ caracteres) e reinicie. Só funciona se ainda não existir um ADMIN. |
+| Nenhum administrador criado | Use o link **Configurar administrador** na tela de login (aparece enquanto não existir um ADMIN). |
+| Na web, a página demora para abrir | O serviço gratuito do Render "dorme" sem acesso; aguarde até ~1 minuto no primeiro acesso. |
+| Na web, erro de conexão com o banco | Confira `DB_URL` (host, porta 4000 e `sslMode=VERIFY_IDENTITY`), `DB_USERNAME` com o prefixo e `DB_PASSWORD`. |
 | Porta 8080 ocupada | Defina `PORT=8081` nas variáveis de ambiente. |

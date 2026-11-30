@@ -38,6 +38,8 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         // Páginas e recursos públicos
                         .requestMatchers("/login", "/cadastro", "/error", "/error/**").permitAll()
+                        // Primeiro acesso: o controller só cria o ADMIN se ainda não existir nenhum
+                        .requestMatchers("/primeiro-acesso").permitAll()
                         .requestMatchers("/css/**", "/js/**", "/images/**", "/favicon.ico").permitAll()
                         // API pública: somente cadastro de usuário comum e obtenção do token CSRF
                         .requestMatchers(HttpMethod.POST, "/api/auth/cadastro").permitAll()

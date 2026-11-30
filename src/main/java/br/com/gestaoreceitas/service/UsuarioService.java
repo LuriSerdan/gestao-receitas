@@ -38,11 +38,13 @@ public class UsuarioService {
     }
 
     /**
-     * Cria o primeiro administrador. Usado apenas pela inicialização controlada
-     * (AdminInicialConfig), nunca por formulário ou endpoint público.
+     * Cria o primeiro administrador. Usado pela tela de primeiro acesso
+     * (PrimeiroAcessoController) e, opcionalmente, pela inicialização com
+     * variáveis de ambiente (AdminInicialConfig). Recusa se já houver um ADMIN.
+     * {@code synchronized} evita que dois envios simultâneos criem dois administradores.
      */
     @Transactional
-    public Usuario criarAdministradorInicial(String nome, String email, String senha) {
+    public synchronized Usuario criarAdministradorInicial(String nome, String email, String senha) {
         if (usuarioRepository.existsByPerfil(Perfil.ADMIN)) {
             throw new RegraNegocioException("Já existe um administrador cadastrado.");
         }
