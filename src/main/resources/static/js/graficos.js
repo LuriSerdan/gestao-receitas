@@ -97,3 +97,53 @@ window.Graficos.composicaoPreco = function (id, itens) {
             }
         });
 };
+
+/** Gráfico de linha (ex.: evolução do preço). */
+window.Graficos.linha = function (id, rotulos, conjuntos, opcoes) {
+    'use strict';
+    const canvas = document.getElementById(id);
+    if (!canvas || !window.Chart) {
+        return null;
+    }
+    const moeda = function (v) {
+        return Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    };
+    const cores = ['#2c6243', '#7fb08a'];
+    return new Chart(canvas, {
+        type: 'line',
+        data: {
+            labels: rotulos,
+            datasets: conjuntos.map(function (c, i) {
+                return Object.assign({
+                    borderColor: cores[i % cores.length],
+                    backgroundColor: cores[i % cores.length],
+                    tension: 0.25,
+                    pointRadius: 4,
+                    stepped: false
+                }, c);
+            })
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { display: conjuntos.length > 1, position: 'bottom' },
+                tooltip: {
+                    callbacks: {
+                        label: function (ctx) {
+                            return ctx.dataset.label + ': ' + ((opcoes && opcoes.moeda) ? moeda(ctx.parsed.y) : ctx.parsed.y);
+                        }
+                    }
+                }
+            },
+            scales: {
+                x: { grid: { display: false }, ticks: { color: '#6b736a' } },
+                y: {
+                    beginAtZero: false,
+                    grid: { color: '#eef0ec' },
+                    ticks: { color: '#6b736a', callback: (opcoes && opcoes.moeda) ? moeda : undefined }
+                }
+            }
+        }
+    });
+};

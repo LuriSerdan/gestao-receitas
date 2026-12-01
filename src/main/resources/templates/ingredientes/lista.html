@@ -52,7 +52,7 @@
                 <tbody>
                 <tr th:each="i : ${ingredientes}">
                     <td>
-                        <span class="fw-medium" th:text="${i.nome}">Ingrediente</span>
+                        <a th:href="@{/ingredientes/{id}(id=${i.id})}" class="fw-medium" th:text="${i.nome}">Ingrediente</a>
                         <div class="small text-secondary"
                              th:text="${i.preCadastrado} ? 'Pré-cadastrado' : 'Cadastrado por usuário'">Pré-cadastrado</div>
                     </td>
@@ -66,6 +66,9 @@
                         <span th:unless="${i.ativo}" class="selo selo-alerta"><i class="bi bi-pause-circle"></i> Desativado</span>
                     </td>
                     <td class="acoes">
+                        <a th:href="@{/ingredientes/{id}(id=${i.id})}" class="btn btn-icone" title="Histórico de preços">
+                            <i class="bi bi-graph-up"></i>
+                        </a>
                         <a th:href="@{/ingredientes/{id}/editar(id=${i.id})}" class="btn btn-icone" title="Editar">
                             <i class="bi bi-pencil"></i>
                         </a>

@@ -1,10 +1,12 @@
 package br.com.gestaoreceitas.controller;
 
+import br.com.gestaoreceitas.dto.HistoricoPrecoResponse;
 import br.com.gestaoreceitas.dto.IngredienteRequest;
 import br.com.gestaoreceitas.dto.IngredienteResponse;
 import br.com.gestaoreceitas.dto.UnidadeMedidaResponse;
 import br.com.gestaoreceitas.model.Ingrediente;
 import br.com.gestaoreceitas.model.UnidadeMedida;
+import br.com.gestaoreceitas.service.HistoricoPrecoService;
 import br.com.gestaoreceitas.service.IngredienteService;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
@@ -33,9 +35,12 @@ import java.util.List;
 public class IngredienteApiController {
 
     private final IngredienteService ingredienteService;
+    private final HistoricoPrecoService historicoPrecoService;
 
-    public IngredienteApiController(IngredienteService ingredienteService) {
+    public IngredienteApiController(IngredienteService ingredienteService,
+                                    HistoricoPrecoService historicoPrecoService) {
         this.ingredienteService = ingredienteService;
+        this.historicoPrecoService = historicoPrecoService;
     }
 
     /** GET /api/ingredientes?nome=far&incluirInativos=true */
@@ -54,6 +59,13 @@ public class IngredienteApiController {
     @GetMapping("/{id}")
     public IngredienteResponse buscar(@PathVariable Long id) {
         return IngredienteResponse.de(ingredienteService.buscarPorId(id));
+    }
+
+    /** Histórico de preços do ingrediente, do mais antigo para o mais recente. 404 se não existir. */
+    @GetMapping("/{id}/historico")
+    public List<HistoricoPrecoResponse> historico(@PathVariable Long id) {
+        ingredienteService.buscarPorId(id);
+        return historicoPrecoService.listar(id);
     }
 
     @PostMapping

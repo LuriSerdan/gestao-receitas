@@ -36,6 +36,9 @@ class IngredienteServiceTest {
     @Mock
     private ReceitaService receitaService;
 
+    @Mock
+    private HistoricoPrecoService historicoPrecoService;
+
     @InjectMocks
     private IngredienteService ingredienteService;
 
@@ -51,6 +54,7 @@ class IngredienteServiceTest {
         assertThat(criado.isPreCadastrado()).isFalse();
         assertThat(criado.isAtivo()).isTrue();
         assertThat(criado.getPrecoCompra()).isEqualByComparingTo("8.00");
+        verify(historicoPrecoService).registrar(criado);
     }
 
     @Test
@@ -81,6 +85,7 @@ class IngredienteServiceTest {
         Ingrediente farinha = farinhaEmKg();
         when(ingredienteRepository.findById(1L)).thenReturn(Optional.of(farinha));
         when(ingredienteRepository.existsByNomeIgnoreCaseAndIdNot("Farinha de trigo", 1L)).thenReturn(false);
+        when(historicoPrecoService.precoMudou(any(), any(), any(), any())).thenReturn(true);
 
         Ingrediente atualizado = ingredienteService.atualizar(1L,
                 requisicao("Farinha de trigo", UnidadeMedida.G, "4.50", "500"));
@@ -89,6 +94,31 @@ class IngredienteServiceTest {
         assertThat(atualizado.getPrecoCompra()).isEqualByComparingTo("4.50");
         assertThat(atualizado.getQuantidadeCompra()).isEqualByComparingTo("500");
         verify(receitaService).recalcularPorIngrediente(1L);
+        verify(historicoPrecoService).registrar(farinha);
+    }
+
+    @Test
+    void atualizarSemMudarOPrecoNaoGeraHistorico() {
+        Ingrediente farinha = farinhaEmKg();
+        when(ingredienteRepository.findById(1L)).thenReturn(Optional.of(farinha));
+        when(ingredienteRepository.existsByNomeIgnoreCaseAndIdNot("Farinha especial", 1L)).thenReturn(false);
+        when(historicoPrecoService.precoMudou(any(), any(), any(), any())).thenReturn(false);
+
+        ingredienteService.atualizar(1L, requisicao("Farinha especial", UnidadeMedida.KG, "8.00", "1"));
+
+        verify(historicoPrecoService, never()).registrar(any());
+    }
+
+    @Test
+    void excluirApagaOHistoricoDoIngrediente() {
+        Ingrediente farinha = farinhaEmKg();
+        when(ingredienteRepository.findById(1L)).thenReturn(Optional.of(farinha));
+        when(receitaIngredienteRepository.countByIngredienteId(1L)).thenReturn(0L);
+
+        ingredienteService.excluir(1L);
+
+        verify(historicoPrecoService).excluirDoIngrediente(1L);
+        verify(ingredienteRepository).delete(farinha);
     }
 
     @Test
@@ -100,6 +130,7 @@ class IngredienteServiceTest {
                 .isInstanceOf(ConflitoException.class)
                 .hasMessageContaining("Desative");
         verify(ingredienteRepository, never()).delete(any());
+        verify(historicoPrecoService, never()).excluirDoIngrediente(any());
     }
 
     @Test

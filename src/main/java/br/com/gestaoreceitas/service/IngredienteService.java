@@ -20,6 +20,8 @@ import java.util.List;
  * - Ingrediente usado em receitas não é excluído: deve ser desativado.
  * - Se o ingrediente já é usado em receitas, a unidade só pode mudar para outra
  *   da mesma grandeza (ex.: KG -> G), para não invalidar as quantidades das receitas.
+ * - Cada mudança de preço, quantidade de compra ou unidade gera um registro no
+ *   histórico de preços.
  */
 @Service
 public class IngredienteService {
@@ -27,13 +29,16 @@ public class IngredienteService {
     private final IngredienteRepository ingredienteRepository;
     private final ReceitaIngredienteRepository receitaIngredienteRepository;
     private final ReceitaService receitaService;
+    private final HistoricoPrecoService historicoPrecoService;
 
     public IngredienteService(IngredienteRepository ingredienteRepository,
                               ReceitaIngredienteRepository receitaIngredienteRepository,
-                              ReceitaService receitaService) {
+                              ReceitaService receitaService,
+                              HistoricoPrecoService historicoPrecoService) {
         this.ingredienteRepository = ingredienteRepository;
         this.receitaIngredienteRepository = receitaIngredienteRepository;
         this.receitaService = receitaService;
+        this.historicoPrecoService = historicoPrecoService;
     }
 
     /**
@@ -70,7 +75,9 @@ public class IngredienteService {
         Ingrediente ingrediente = new Ingrediente(nome, dados.unidadeMedida(), dados.precoCompra(),
                 dados.quantidadeCompra(), false);
         ingrediente.setEstoqueAtual(dados.estoqueAtual());
-        return ingredienteRepository.save(ingrediente);
+        Ingrediente salvo = ingredienteRepository.save(ingrediente);
+        historicoPrecoService.registrar(salvo);
+        return salvo;
     }
 
     /**
@@ -97,12 +104,18 @@ public class IngredienteService {
             }
         }
 
+        boolean precoMudou = historicoPrecoService.precoMudou(ingrediente, dados.precoCompra(),
+                dados.quantidadeCompra(), novaUnidade);
+
         ingrediente.setNome(nome);
         ingrediente.setUnidadeMedida(novaUnidade);
         ingrediente.setPrecoCompra(dados.precoCompra());
         ingrediente.setQuantidadeCompra(dados.quantidadeCompra());
         ingrediente.setEstoqueAtual(dados.estoqueAtual());
 
+        if (precoMudou) {
+            historicoPrecoService.registrar(ingrediente);
+        }
         receitaService.recalcularPorIngrediente(id);
         return ingrediente;
     }
@@ -122,7 +135,16 @@ public class IngredienteService {
         return ingrediente;
     }
 
-    /** Exclusão física, permitida somente se nenhuma receita usar o ingrediente. */
+    /** Quantidade de receitas que usam o ingrediente. */
+    @Transactional(readOnly = true)
+    public long contarReceitas(Long id) {
+        return receitaIngredienteRepository.countByIngredienteId(id);
+    }
+
+    /**
+     * Exclusão física, permitida somente se nenhuma receita usar o ingrediente.
+     * O histórico de preços do ingrediente é excluído junto.
+     */
     @Transactional
     public void excluir(Long id) {
         Ingrediente ingrediente = buscarPorId(id);
@@ -131,6 +153,7 @@ public class IngredienteService {
             throw new ConflitoException("O ingrediente é usado em " + receitas + " receita(s) e não pode ser "
                     + "excluído. Desative-o para que não apareça em novas receitas.");
         }
+        historicoPrecoService.excluirDoIngrediente(id);
         ingredienteRepository.delete(ingrediente);
     }
 }

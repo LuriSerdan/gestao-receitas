@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(${ingrediente.nome}, 'ingredientes', ~{::main}, ~{::script})}">
+<body>
+<main class="pagina" th:with="i=${ingrediente}">
+
+    <a th:href="@{/ingredientes}" class="voltar"><i class="bi bi-arrow-left"></i> Ingredientes</a>
+
+    <div class="pagina-cabecalho">
+        <div>
+            <h1 th:text="${i.nome}">Ingrediente</h1>
+            <div class="dados-receita mt-2">
+                <span class="selo selo-cinza" th:text="${i.unidadeSigla}">kg</span>
+                <span th:unless="${i.ativo}" class="selo selo-alerta">Desativado</span>
+                <span><i class="bi bi-calendar3"></i>Cadastrado em <span th:text="${@fmt.data(i.dataCadastro)}">01/01/2026</span></span>
+                <span><i class="bi bi-journal-text"></i>Usado em <span th:text="${receitasQueUsam}">0</span> receita(s)</span>
+            </div>
+        </div>
+        <div class="pagina-acoes">
+            <a th:href="@{/ingredientes/{id}/editar(id=${i.id})}" class="btn btn-primario"><i class="bi bi-pencil"></i> Editar preço</a>
+        </div>
+    </div>
+
+    <div class="row g-3">
+        <div class="col-lg-8">
+            <div class="cartao mb-3">
+                <div class="cartao-cabecalho">
+                    <h2>Evolução do preço</h2>
+                    <small th:if="${not #lists.isEmpty(historico)}"
+                           th:text="'Preço por ' + ${historico[#lists.size(historico) - 1].unidadeReferencia}">Preço por kg</small>
+                </div>
+                <div class="grafico" th:if="${#lists.size(historico) > 1}">
+                    <canvas id="grafico-historico" aria-label="Evolução do preço de compra do ingrediente"></canvas>
+                </div>
+                <p class="mb-0 text-secondary" th:unless="${#lists.size(historico) > 1}">
+                    O gráfico aparece quando o preço for alterado pelo menos uma vez.
+                </p>
+            </div>
+
+            <div class="cartao cartao-sem-borda">
+                <div class="cartao-cabecalho px-3 pt-3">
+                    <h2>Histórico de preços</h2>
+                    <small th:text="${#lists.size(historico)} + ' registro(s)'">0 registros</small>
+                </div>
+                <div class="vazio" th:if="${#lists.isEmpty(historico)}">
+                    <i class="bi bi-clock-history"></i>
+                    <p>Nenhum preço registrado ainda.</p>
+                </div>
+                <div class="table-responsive" th:unless="${#lists.isEmpty(historico)}">
+                    <table class="table tabela">
+                        <thead>
+                        <tr>
+                            <th>Data</th>
+                            <th class="num">Preço de compra</th>
+                            <th class="num">Quantidade</th>
+                            <th class="num">Preço de referência</th>
+                            <th class="num">Variação</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="h : ${historico}">
+                            <td th:text="${@fmt.dataHora(h.dataRegistro)}">01/01/2026 10:00</td>
+                            <td class="num fw-semibold" th:text="${@fmt.moeda(h.precoCompra)}">R$ 0,00</td>
+                            <td class="num" th:text="${@fmt.quantidade(h.quantidadeCompra)} + ' ' + ${h.unidadeSigla}">1 kg</td>
+                            <td class="num" th:text="${@fmt.moeda(h.precoReferencia)} + '/' + ${h.unidadeReferencia}">R$ 0,00/kg</td>
+                            <td class="num">
+                                <span th:if="${h.variacaoPercentual == null}" class="text-secondary">—</span>
+                                <span th:if="${h.variacaoPercentual != null and h.variacaoPercentual.signum() > 0}" class="text-danger"
+                                      th:text="'▲ ' + ${@fmt.percentual(h.variacaoPercentual)}">▲ 10%</span>
+                                <span th:if="${h.variacaoPercentual != null and h.variacaoPercentual.signum() < 0}" class="text-success"
+                                      th:text="'▼ ' + ${@fmt.percentual(h.variacaoPercentual.abs())}">▼ 10%</span>
+                                <span th:if="${h.variacaoPercentual != null and h.variacaoPercentual.signum() == 0}" class="text-secondary">0%</span>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="resumo">
+                <div class="cartao">
+                    <div class="cartao-cabecalho"><h2>Preço atual</h2></div>
+                    <div class="resumo-lista">
+                        <div class="item">
+                            <span>Preço de compra</span>
+                            <strong th:text="${@fmt.moeda(i.precoCompra)}">R$ 0,00</strong>
+                        </div>
+                        <div class="item">
+                            <span>Quantidade de compra</span>
+                            <strong th:text="${@fmt.quantidade(i.quantidadeCompra)} + ' ' + ${i.unidadeSigla}">1 kg</strong>
+                        </div>
+                        <div class="item" th:if="${not #lists.isEmpty(historico)}"
+                             th:with="ultimo=${historico[#lists.size(historico) - 1]}">
+                            <span>Preço de referência</span>
+                            <strong th:text="${@fmt.moeda(ultimo.precoReferencia)} + '/' + ${ultimo.unidadeReferencia}">R$ 0,00/kg</strong>
+                        </div>
+                    </div>
+                    <p class="resumo-nota">
+                        Um novo registro é criado sempre que o preço, a quantidade ou a unidade de compra mudam.
+                        A variação compara o preço de referência com o registro anterior.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script th:src="@{/js/graficos.js}"></script>
+<script th:inline="javascript">
+    /*<![CDATA[*/
+    const datas = /*[[${historico.![@fmt.data(dataRegistro)]}]]*/ [];
+    const precos = /*[[${historico.![precoReferencia]}]]*/ [];
+    const unidades = /*[[${historico.![unidadeReferencia]}]]*/ [];
+
+    // Só entram no gráfico os registros na mesma unidade de referência do preço atual.
+    const atual = unidades[unidades.length - 1];
+    const indices = unidades.map((u, i) => i).filter(i => unidades[i] === atual);
+
+    Graficos.linha('grafico-historico',
+        indices.map(i => datas[i]),
+        [{ label: 'Preço por ' + atual, data: indices.map(i => Number(precos[i])) }],
+        { moeda: true });
+    /*]]>*/
+</script>
+</body>
+</html>

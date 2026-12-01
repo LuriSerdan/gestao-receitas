@@ -6,6 +6,7 @@ import br.com.gestaoreceitas.dto.UnidadeMedidaResponse;
 import br.com.gestaoreceitas.exception.ConflitoException;
 import br.com.gestaoreceitas.exception.RecursoDuplicadoException;
 import br.com.gestaoreceitas.model.UnidadeMedida;
+import br.com.gestaoreceitas.service.HistoricoPrecoService;
 import br.com.gestaoreceitas.service.IngredienteService;
 import jakarta.validation.Valid;
 import org.springframework.stereotype.Controller;
@@ -30,9 +31,12 @@ public class IngredienteWebController {
     private static final String FORMULARIO = "ingredientes/formulario";
 
     private final IngredienteService ingredienteService;
+    private final HistoricoPrecoService historicoPrecoService;
 
-    public IngredienteWebController(IngredienteService ingredienteService) {
+    public IngredienteWebController(IngredienteService ingredienteService,
+                                    HistoricoPrecoService historicoPrecoService) {
         this.ingredienteService = ingredienteService;
+        this.historicoPrecoService = historicoPrecoService;
     }
 
     @ModelAttribute("unidades")
@@ -70,6 +74,15 @@ public class IngredienteWebController {
         }
         redirect.addFlashAttribute("sucesso", "Ingrediente cadastrado.");
         return "redirect:/ingredientes";
+    }
+
+    /** Detalhe do ingrediente com o histórico de preços. */
+    @GetMapping("/{id}")
+    public String detalhe(@PathVariable Long id, Model model) {
+        model.addAttribute("ingrediente", IngredienteResponse.de(ingredienteService.buscarPorId(id)));
+        model.addAttribute("historico", historicoPrecoService.listar(id));
+        model.addAttribute("receitasQueUsam", ingredienteService.contarReceitas(id));
+        return "ingredientes/detalhe";
     }
 
     @GetMapping("/{id}/editar")
