@@ -15,6 +15,7 @@ import br.com.gestaoreceitas.repository.IngredienteRepository;
 import br.com.gestaoreceitas.repository.MedidaCaseiraRepository;
 import br.com.gestaoreceitas.repository.ProducaoRepository;
 import br.com.gestaoreceitas.repository.ReceitaRepository;
+import br.com.gestaoreceitas.repository.VendaRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -57,6 +58,9 @@ class ReceitaServiceTest {
     @Mock
     private ProducaoRepository producaoRepository;
 
+    @Mock
+    private VendaRepository vendaRepository;
+
     private ReceitaService receitaService;
 
     private Categoria bolos;
@@ -67,7 +71,8 @@ class ReceitaServiceTest {
     @BeforeEach
     void preparar() {
         receitaService = new ReceitaService(receitaRepository, categoriaRepository, ingredienteRepository,
-                new CalculoCustoService(), medidaCaseiraRepository, producaoRepository);
+                new CalculoCustoService(), medidaCaseiraRepository, producaoRepository,
+                vendaRepository);
         bolos = comId(new Categoria("Bolos e doces", null), 1L);
         farinha = comId(new Ingrediente("Farinha", KG, bd("8.00"), bd("1"), true), 10L);
         ovos = comId(new Ingrediente("Ovos", UN, bd("12.00"), bd("12"), true), 20L);
@@ -283,6 +288,19 @@ class ReceitaServiceTest {
         assertThatThrownBy(() -> receitaService.excluir(5L))
                 .isInstanceOf(ConflitoException.class)
                 .hasMessageContaining("produção");
+        verify(receitaRepository, never()).delete(any());
+    }
+
+    @Test
+    void naoExcluiReceitaComVendas() {
+        Receita receita = receitaExistente();
+        when(receitaRepository.findById(5L)).thenReturn(Optional.of(receita));
+        when(producaoRepository.countByReceitaId(5L)).thenReturn(0L);
+        when(vendaRepository.countByReceitaId(5L)).thenReturn(3L);
+
+        assertThatThrownBy(() -> receitaService.excluir(5L))
+                .isInstanceOf(ConflitoException.class)
+                .hasMessageContaining("venda");
         verify(receitaRepository, never()).delete(any());
     }
 

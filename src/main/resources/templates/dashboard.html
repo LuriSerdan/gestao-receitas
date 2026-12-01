@@ -55,6 +55,37 @@
         </div>
     </div>
 
+    <!-- Vendas do mês -->
+    <div class="row g-3 mb-3" th:if="${vendasMes.quantidadeVendas > 0}">
+        <div class="col-md-4">
+            <div class="cartao indicador">
+                <span class="indicador-icone"><i class="bi bi-cash-stack"></i></span>
+                <div>
+                    <div class="indicador-rotulo">Faturamento do mês</div>
+                    <div class="indicador-valor" th:text="${@fmt.moeda(vendasMes.faturamento)}">R$ 0,00</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="cartao indicador">
+                <span class="indicador-icone"><i class="bi bi-graph-up-arrow"></i></span>
+                <div>
+                    <div class="indicador-rotulo">Lucro real do mês</div>
+                    <div class="indicador-valor" th:text="${@fmt.moeda(vendasMes.lucro)}">R$ 0,00</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="cartao indicador">
+                <span class="indicador-icone"><i class="bi bi-receipt"></i></span>
+                <div>
+                    <div class="indicador-rotulo">Porções vendidas no mês</div>
+                    <div class="indicador-valor" th:text="${vendasMes.porcoesVendidas}">0</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Estoque baixo -->
     <div class="cartao alerta-estoque mb-3" th:unless="${#lists.isEmpty(estoqueBaixo)}">
         <div class="cartao-cabecalho">

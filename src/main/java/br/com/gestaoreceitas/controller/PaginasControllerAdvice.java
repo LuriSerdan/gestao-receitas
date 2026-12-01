@@ -22,6 +22,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
         RelatorioWebController.class,
         EstoqueWebController.class,
         ProducaoWebController.class,
+        VendaWebController.class,
         AdminController.class
 })
 public class PaginasControllerAdvice {

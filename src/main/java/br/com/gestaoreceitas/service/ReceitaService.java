@@ -18,6 +18,7 @@ import br.com.gestaoreceitas.repository.IngredienteRepository;
 import br.com.gestaoreceitas.repository.MedidaCaseiraRepository;
 import br.com.gestaoreceitas.repository.ProducaoRepository;
 import br.com.gestaoreceitas.repository.ReceitaRepository;
+import br.com.gestaoreceitas.repository.VendaRepository;
 import br.com.gestaoreceitas.service.CalculoCustoService.ItemCalculo;
 import br.com.gestaoreceitas.service.CalculoCustoService.ResultadoFinanceiro;
 import org.springframework.stereotype.Service;
@@ -55,16 +56,19 @@ public class ReceitaService {
     private final CalculoCustoService calculoCustoService;
     private final MedidaCaseiraRepository medidaCaseiraRepository;
     private final ProducaoRepository producaoRepository;
+    private final VendaRepository vendaRepository;
 
     public ReceitaService(ReceitaRepository receitaRepository, CategoriaRepository categoriaRepository,
                           IngredienteRepository ingredienteRepository, CalculoCustoService calculoCustoService,
-                          MedidaCaseiraRepository medidaCaseiraRepository, ProducaoRepository producaoRepository) {
+                          MedidaCaseiraRepository medidaCaseiraRepository, ProducaoRepository producaoRepository,
+                          VendaRepository vendaRepository) {
         this.receitaRepository = receitaRepository;
         this.categoriaRepository = categoriaRepository;
         this.ingredienteRepository = ingredienteRepository;
         this.calculoCustoService = calculoCustoService;
         this.medidaCaseiraRepository = medidaCaseiraRepository;
         this.producaoRepository = producaoRepository;
+        this.vendaRepository = vendaRepository;
     }
 
     /** Item da requisição já validado, com o ingrediente e a medida caseira (se houver) carregados. */
@@ -156,7 +160,7 @@ public class ReceitaService {
         return receita;
     }
 
-    /** Exclui a receita. Receitas com produções registradas não podem ser excluídas (histórico). */
+    /** Exclui a receita. Receitas com produções ou vendas registradas não podem ser excluídas (histórico). */
     @Transactional
     public void excluir(Long id) {
         Receita receita = receitaRepository.findById(id)
@@ -165,6 +169,11 @@ public class ReceitaService {
         if (producoes > 0) {
             throw new ConflitoException("A receita tem " + producoes + " produção(ões) registrada(s) e não pode "
                     + "ser excluída, para não perder o histórico.");
+        }
+        long vendas = vendaRepository.countByReceitaId(id);
+        if (vendas > 0) {
+            throw new ConflitoException("A receita tem " + vendas + " venda(s) registrada(s) e não pode ser "
+                    + "excluída, para não perder o histórico de faturamento.");
         }
         receitaRepository.delete(receita);
     }

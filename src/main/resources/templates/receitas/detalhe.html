@@ -18,6 +18,7 @@
         </div>
         <div class="pagina-acoes">
             <a th:href="@{/producoes/nova(receitaId=${r.id})}" class="btn btn-contorno"><i class="bi bi-fire"></i> Registrar produção</a>
+            <a th:href="@{/vendas/nova(receitaId=${r.id})}" class="btn btn-contorno"><i class="bi bi-cash-stack"></i> Registrar venda</a>
             <a th:href="@{/receitas/{id}/editar(id=${r.id})}" class="btn btn-primario"><i class="bi bi-pencil"></i> Editar</a>
             <button type="button" class="btn btn-contorno text-danger"
                     th:attr="data-excluir-url=@{/receitas/{id}/excluir(id=${r.id})},data-excluir-nome=${r.nome}">

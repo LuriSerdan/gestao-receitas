@@ -2,7 +2,7 @@
 <!--/*
   Layout das páginas internas.
   Uso: <html th:replace="~{fragments/layout :: layout('Título', 'menu-ativo', ~{::main}, ~{::script})}">
-  - menu-ativo: dashboard | receitas | ingredientes | estoque | producoes | categorias | relatorios
+  - menu-ativo: dashboard | receitas | ingredientes | estoque | producoes | vendas | categorias | relatorios
   - páginas sem scripts próprios passam ~{} no último parâmetro
 */-->
 <html lang="pt-BR" xmlns:th="http://www.thymeleaf.org"
@@ -49,6 +49,9 @@
             </a>
             <a th:href="@{/producoes}" th:classappend="${menu == 'producoes'} ? 'ativo'">
                 <i class="bi bi-fire"></i><span>Produção</span>
+            </a>
+            <a th:href="@{/vendas}" th:classappend="${menu == 'vendas'} ? 'ativo'">
+                <i class="bi bi-cash-stack"></i><span>Vendas</span>
             </a>
             <a th:href="@{/categorias}" th:classappend="${menu == 'categorias'} ? 'ativo'">
                 <i class="bi bi-tags"></i><span>Categorias</span>

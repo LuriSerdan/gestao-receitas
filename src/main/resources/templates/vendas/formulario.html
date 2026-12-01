@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout('Registrar venda', 'vendas', ~{::main}, ~{::script})}">
+<body>
+<main class="pagina">
+
+    <a th:href="@{/vendas}" class="voltar"><i class="bi bi-arrow-left"></i> Vendas</a>
+
+    <div class="pagina-cabecalho">
+        <div>
+            <h1>Registrar venda</h1>
+            <p>Informe a receita, quantas porções foram vendidas e o preço cobrado por porção.</p>
+        </div>
+    </div>
+
+    <div class="alert alert-danger" th:if="${erro}">
+        <i class="bi bi-exclamation-triangle me-1"></i> <span th:text="${erro}">Erro</span>
+    </div>
+
+    <div class="cartao" style="max-width: 640px">
+        <form th:action="@{/vendas}" method="post">
+            <div class="mb-3">
+                <label for="receitaId" class="form-label">Receita</label>
+                <select id="receitaId" name="receitaId" class="form-select" required>
+                    <option value="">Selecione...</option>
+                    <option th:each="r : ${receitas}" th:value="${r.id}" th:text="${r.nome}"
+                            th:attr="data-preco=${precosSugeridos[r.id]}"
+                            th:selected="${r.id == venda.receitaId}">Receita</option>
+                </select>
+            </div>
+            <div class="row g-3 mb-3">
+                <div class="col-sm-4">
+                    <label for="quantidadePorcoes" class="form-label">Porções vendidas</label>
+                    <input type="number" id="quantidadePorcoes" name="quantidadePorcoes" class="form-control"
+                           min="1" th:value="${venda.quantidadePorcoes}" required>
+                </div>
+                <div class="col-sm-4">
+                    <label for="precoUnitario" class="form-label">Preço por porção (R$)</label>
+                    <input type="number" id="precoUnitario" name="precoUnitario" class="form-control"
+                           min="0.01" step="0.01" th:value="${venda.precoUnitario}" placeholder="Sugerido">
+                    <div class="form-text" id="preco-sugerido">Vazio = preço sugerido da receita.</div>
+                </div>
+                <div class="col-sm-4">
+                    <label for="dataVenda" class="form-label">Data</label>
+                    <input type="date" id="dataVenda" name="dataVenda" class="form-control"
+                           th:value="${venda.dataVenda}" th:max="${hoje}">
+                </div>
+            </div>
+            <div class="mb-3">
+                <label for="observacao" class="form-label">Observação (opcional)</label>
+                <input type="text" id="observacao" name="observacao" class="form-control" maxlength="255"
+                       th:value="${venda.observacao}" placeholder="Ex.: encomenda da Maria">
+            </div>
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-primario"><i class="bi bi-check-lg"></i> Registrar venda</button>
+                <a th:href="@{/vendas}" class="btn btn-contorno">Cancelar</a>
+            </div>
+        </form>
+    </div>
+    <p class="form-text mt-2">
+        O custo da venda usa o custo por porção da receita no dia do registro; o lucro é o valor vendido menos esse custo.
+    </p>
+</main>
+
+<script>
+    (function () {
+        'use strict';
+        const receita = document.getElementById('receitaId');
+        const preco = document.getElementById('precoUnitario');
+        const ajuda = document.getElementById('preco-sugerido');
+
+        function atualizar() {
+            const opcao = receita.options[receita.selectedIndex];
+            const sugerido = opcao ? opcao.getAttribute('data-preco') : null;
+            if (sugerido) {
+                const texto = Number(sugerido).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+                preco.placeholder = Number(sugerido).toFixed(2);
+                ajuda.textContent = 'Vazio = preço sugerido (' + texto + ').';
+            } else {
+                preco.placeholder = 'Sugerido';
+                ajuda.textContent = 'Vazio = preço sugerido da receita.';
+            }
+        }
+
+        receita.addEventListener('change', atualizar);
+        atualizar();
+    })();
+</script>
+</body>
+</html>

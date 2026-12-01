@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout('Vendas', 'vendas', ~{::main}, ~{::script})}">
+<body>
+<main class="pagina" th:with="r=${resumo}">
+
+    <div class="pagina-cabecalho">
+        <div>
+            <h1>Vendas</h1>
+            <p>
+                Faturamento real:
+                <span th:if="${r.inicio == null and r.fim == null}">todo o período.</span>
+                <span th:if="${r.inicio != null or r.fim != null}">
+                    <strong th:text="${r.inicio != null} ? ${#temporals.format(r.inicio, 'dd/MM/yyyy')} : 'início'">01/12/2026</strong>
+                    a
+                    <strong th:text="${r.fim != null} ? ${#temporals.format(r.fim, 'dd/MM/yyyy')} : 'hoje'">31/12/2026</strong>.
+                </span>
+            </p>
+        </div>
+        <div class="pagina-acoes">
+            <a th:href="@{/vendas/nova}" class="btn btn-primario"><i class="bi bi-plus-lg"></i> Registrar venda</a>
+        </div>
+    </div>
+
+    <!-- Filtro por período -->
+    <div class="cartao cartao-sem-borda mb-3">
+        <form th:action="@{/vendas}" method="get" class="filtros" aria-label="Filtro por período">
+            <div>
+                <label for="inicio" class="form-label small mb-1">Data inicial</label>
+                <input type="date" id="inicio" name="inicio" class="form-control" th:value="${inicio}">
+            </div>
+            <div>
+                <label for="fim" class="form-label small mb-1">Data final</label>
+                <input type="date" id="fim" name="fim" class="form-control" th:value="${fim}">
+            </div>
+            <div class="d-flex flex-wrap gap-2 align-self-end">
+                <button type="submit" class="btn btn-primario"><i class="bi bi-funnel"></i> Filtrar</button>
+                <a th:href="@{/vendas(inicio=${inicioMes},fim=${hoje})}" class="btn btn-contorno">Este mês</a>
+                <a th:href="@{/vendas(todos=true)}" class="btn btn-contorno">Todo o período</a>
+            </div>
+        </form>
+        <div class="alert alert-danger m-3" th:if="${erroFiltro}" role="alert">
+            <span th:text="${erroFiltro}">Erro</span> Mostrando todo o período.
+        </div>
+    </div>
+
+    <!-- Indicadores -->
+    <div class="row g-3 mb-3">
+        <div class="col-6 col-xl-3">
+            <div class="cartao indicador">
+                <span class="indicador-icone"><i class="bi bi-cash-stack"></i></span>
+                <div>
+                    <div class="indicador-rotulo">Faturamento</div>
+                    <div class="indicador-valor" th:text="${@fmt.moeda(r.faturamento)}">R$ 0,00</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-xl-3">
+            <div class="cartao indicador">
+                <span class="indicador-icone"><i class="bi bi-basket"></i></span>
+                <div>
+                    <div class="indicador-rotulo">Custo dos produtos vendidos</div>
+                    <div class="indicador-valor" th:text="${@fmt.moeda(r.custo)}">R$ 0,00</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-xl-3">
+            <div class="cartao indicador">
+                <span class="indicador-icone"><i class="bi bi-graph-up-arrow"></i></span>
+                <div>
+                    <div class="indicador-rotulo">Lucro real</div>
+                    <div class="indicador-valor" th:text="${@fmt.moeda(r.lucro)}">R$ 0,00</div>
+                    <small class="text-secondary" th:if="${r.margemReal != null}"
+                           th:text="'Margem de ' + ${@fmt.percentual(r.margemReal)}">Margem de 30%</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-xl-3">
+            <div class="cartao indicador">
+                <span class="indicador-icone"><i class="bi bi-receipt"></i></span>
+                <div>
+                    <div class="indicador-rotulo">Vendas / porções</div>
+                    <div class="indicador-valor">
+                        <span th:text="${r.quantidadeVendas}">0</span> /
+                        <span th:text="${r.porcoesVendidas}">0</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="cartao vazio" th:if="${r.quantidadeVendas == 0}">
+        <i class="bi bi-receipt"></i>
+        <p>Nenhuma venda no período.</p>
+        <a th:href="@{/vendas/nova}" class="btn btn-primario">Registrar venda</a>
+    </div>
+
+    <th:block th:if="${r.quantidadeVendas > 0}">
+        <div class="row g-3 mb-3">
+            <div class="col-lg-7">
+                <div class="cartao h-100">
+                    <div class="cartao-cabecalho">
+                        <h2>Faturamento e lucro por dia</h2>
+                    </div>
+                    <div class="grafico"><canvas id="grafico-vendas" aria-label="Faturamento e lucro por dia"></canvas></div>
+                </div>
+            </div>
+            <div class="col-lg-5">
+                <div class="cartao cartao-sem-borda h-100">
+                    <div class="cartao-cabecalho px-3 pt-3">
+                        <h2>Receitas mais vendidas</h2>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table tabela">
+                            <thead>
+                            <tr>
+                                <th>Receita</th>
+                                <th class="num">Porções</th>
+                                <th class="num">Faturamento</th>
+                                <th class="num">Lucro</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="p : ${r.porReceita}">
+                                <td><a th:href="@{/receitas/{id}(id=${p.receitaId})}" th:text="${p.receitaNome}">Receita</a></td>
+                                <td class="num" th:text="${p.porcoes}">0</td>
+                                <td class="num fw-semibold" th:text="${@fmt.moeda(p.faturamento)}">R$ 0,00</td>
+                                <td class="num" th:text="${@fmt.moeda(p.lucro)}">R$ 0,00</td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="cartao cartao-sem-borda">
+            <div class="cartao-cabecalho px-3 pt-3">
+                <h2>Vendas do período</h2>
+                <small th:text="${r.quantidadeVendas} + ' venda(s)'">0 vendas</small>
+            </div>
+            <div class="table-responsive">
+                <table class="table tabela">
+                    <thead>
+                    <tr>
+                        <th>Data</th>
+                        <th>Receita</th>
+                        <th class="num">Porções</th>
+                        <th class="num">Preço/porção</th>
+                        <th class="num">Total</th>
+                        <th class="num">Custo</th>
+                        <th class="num">Lucro</th>
+                        <th class="acoes"><span class="visually-hidden">Ações</span></th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="v : ${r.vendas}">
+                        <td th:text="${#temporals.format(v.dataVenda, 'dd/MM/yyyy')}">01/12/2026</td>
+                        <td>
+                            <a th:href="@{/receitas/{id}(id=${v.receitaId})}" th:text="${v.receitaNome}">Receita</a>
+                            <div class="small text-secondary" th:if="${v.observacao}" th:text="${v.observacao}">Obs.</div>
+                        </td>
+                        <td class="num" th:text="${v.quantidadePorcoes}">1</td>
+                        <td class="num" th:text="${@fmt.moeda(v.precoUnitario)}">R$ 0,00</td>
+                        <td class="num fw-semibold" th:text="${@fmt.moeda(v.valorTotal)}">R$ 0,00</td>
+                        <td class="num" th:text="${@fmt.moeda(v.custoTotal)}">R$ 0,00</td>
+                        <td class="num" th:classappend="${v.lucro.signum() < 0} ? 'qtd-negativa'"
+                            th:text="${@fmt.moeda(v.lucro)}">R$ 0,00</td>
+                        <td class="acoes">
+                            <button type="button" class="btn btn-icone perigo" title="Excluir venda"
+                                    th:attr="data-excluir-url=@{/vendas/{id}/excluir(id=${v.id})},data-excluir-nome='a venda de ' + ${v.receitaNome}">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </th:block>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script th:src="@{/js/graficos.js}"></script>
+<script th:inline="javascript">
+    /*<![CDATA[*/
+    const dias = /*[[${resumo.porDia.![#temporals.format(data, 'dd/MM')]}]]*/ [];
+    const faturamento = /*[[${resumo.porDia.![faturamento]}]]*/ [];
+    const lucro = /*[[${resumo.porDia.![lucro]}]]*/ [];
+
+    Graficos.barras('grafico-vendas', dias, [
+        { label: 'Faturamento', data: faturamento.map(Number) },
+        { label: 'Lucro', data: lucro.map(Number) }
+    ], { moeda: true });
+    /*]]>*/
+</script>
+</body>
+</html>

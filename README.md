@@ -332,9 +332,23 @@ o arredondamento para 2 casas acontece só na apresentação.
 - 1 kg de farinha custa R$ 8,00 e a receita usa 250 g → custo da farinha = **R$ 2,00**.
 - Custo total R$ 100,00 com margem de 30% → preço sugerido **R$ 142,86** e lucro **R$ 42,86**.
 
-**Relatórios**: o sistema não registra vendas. Os valores dos relatórios são estimativas para uma
-produção de cada receita — **não são faturamento**. O filtro por período usa a **data de criação** das
-receitas, incluindo a data inicial e a data final.
+**Relatórios**: os valores dos relatórios são estimativas para uma produção de cada receita — **não são
+faturamento**. O filtro por período usa a **data de criação** das receitas, incluindo a data inicial e a
+data final.
+
+**Vendas (faturamento real)**: cada venda registra a receita, a data (não pode ser futura), as porções
+vendidas e o preço cobrado por porção (vazio = preço sugerido ÷ porções). O custo por porção da receita é
+guardado no dia da venda.
+
+| Valor | Fórmula |
+|---|---|
+| Valor da venda | preço por porção × porções vendidas |
+| Custo da venda | custo por porção (no dia da venda) × porções vendidas |
+| Lucro real | valor − custo |
+| Margem real do período | lucro ÷ faturamento × 100 |
+
+A página `/vendas` mostra o mês atual por padrão (filtro pela data da venda, datas incluídas). Receitas
+com vendas não podem ser excluídas.
 
 ## Páginas e endpoints
 
@@ -349,6 +363,7 @@ receitas, incluindo a data inicial e a data final.
 | `/ingredientes/{id}` | Histórico de preços (tabela e gráfico), medidas caseiras, estoque e entradas do ingrediente |
 | `/estoque` | Situação do estoque de todos os ingredientes e últimas movimentações |
 | `/producoes`, `/producoes/nova` | Produções registradas e registro de produção (com verificação do estoque) |
+| `/vendas?inicio=&fim=`, `/vendas/nova` | Faturamento real, lucro, gráfico por dia, receitas mais vendidas e registro de venda |
 | `/categorias`, `/categorias/nova`, `/categorias/{id}/editar` | Categorias |
 | `/relatorios?inicio=AAAA-MM-DD&fim=AAAA-MM-DD` | Relatórios |
 | `/admin/usuarios` | Usuários (somente ADMIN) |
@@ -386,6 +401,10 @@ exigem o **token CSRF** no cabeçalho `X-CSRF-TOKEN` (obtido em `GET /api/auth/c
 | GET | `/api/producoes` | Produções registradas | 200 |
 | GET | `/api/producoes/necessidades?receitaId=&lotes=` | Consumo previsto e estoque disponível | 200, 400, 404 |
 | POST | `/api/producoes` | Registra produção e baixa o estoque (`receitaId`, `lotes`, `dataProducao`, `observacao`) | 201, 400, 404 |
+| GET | `/api/vendas?inicio=&fim=` | Vendas do período | 200, 400 |
+| GET | `/api/vendas/resumo?inicio=&fim=` | Faturamento, custo, lucro, margem real, totais por dia e por receita | 200, 400 |
+| POST | `/api/vendas` | Registra venda (`receitaId`, `dataVenda`, `quantidadePorcoes`, `precoUnitario`, `observacao`) | 201, 400, 404 |
+| DELETE | `/api/vendas/{id}` | Exclui venda | 204, 404 |
 | GET | `/api/receitas?nome=&categoriaId=` | Lista/busca receitas | 200 |
 | GET | `/api/receitas/{id}` | Detalhe com ingredientes e custos | 200, 404 |
 | POST | `/api/receitas` | Cria e calcula | 201, 400 |

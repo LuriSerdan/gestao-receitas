@@ -18,7 +18,6 @@ import java.math.RoundingMode;
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
 import java.time.LocalDate;
-import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -33,9 +32,6 @@ import java.util.Locale;
  */
 @Service
 public class ProducaoService {
-
-    /** Fuso usado para "hoje" (o servidor pode estar em outro fuso). */
-    public static final ZoneId FUSO = ZoneId.of("America/Sao_Paulo");
 
     private static final int ESCALA_ESTOQUE = 3;
 
@@ -53,7 +49,7 @@ public class ProducaoService {
     }
 
     public static LocalDate hoje() {
-        return LocalDate.now(FUSO);
+        return Datas.hoje();
     }
 
     @Transactional(readOnly = true)
