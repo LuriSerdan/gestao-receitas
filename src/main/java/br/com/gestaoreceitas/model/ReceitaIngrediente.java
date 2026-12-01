@@ -22,6 +22,9 @@ import java.math.BigDecimal;
  * A unidade do item pode ser diferente da unidade de compra do ingrediente,
  * desde que compatível (ex.: compra em KG, uso em G). O custo do item é
  * calculado na camada service a partir do preço atual do ingrediente.
+ *
+ * Quando o item usa uma medida caseira (ex.: 2 xícaras), a quantidade é o número
+ * de medidas e a unidadeMedida é a unidade equivalente da medida (ex.: G).
  */
 @Entity
 @Table(name = "receita_ingredientes",
@@ -43,7 +46,12 @@ public class ReceitaIngrediente {
             foreignKey = @ForeignKey(name = "fk_receita_ingredientes_ingrediente"))
     private Ingrediente ingrediente;
 
-    /** Quantidade usada na receita, na unidadeMedida deste item. */
+    /** Medida caseira usada (opcional). */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "medida_id", foreignKey = @ForeignKey(name = "fk_receita_ingredientes_medida"))
+    private MedidaCaseira medida;
+
+    /** Quantidade usada: na unidadeMedida, ou em número de medidas quando há medida caseira. */
     @Column(nullable = false, precision = 12, scale = 3)
     private BigDecimal quantidade;
 
@@ -63,6 +71,11 @@ public class ReceitaIngrediente {
         this.ingrediente = ingrediente;
         this.quantidade = quantidade;
         this.unidadeMedida = unidadeMedida;
+    }
+
+    public ReceitaIngrediente(Ingrediente ingrediente, BigDecimal quantidade, MedidaCaseira medida) {
+        this(ingrediente, quantidade, medida.getUnidadeMedida());
+        this.medida = medida;
     }
 
     public Long getId() {
@@ -100,6 +113,21 @@ public class ReceitaIngrediente {
 
     public void setUnidadeMedida(UnidadeMedida unidadeMedida) {
         this.unidadeMedida = unidadeMedida;
+    }
+
+    public MedidaCaseira getMedida() {
+        return medida;
+    }
+
+    /** Define a medida caseira (ou null) e ajusta a unidade para a unidade equivalente da medida. */
+    public void usar(MedidaCaseira medida, UnidadeMedida unidadeMedida) {
+        this.medida = medida;
+        this.unidadeMedida = medida != null ? medida.getUnidadeMedida() : unidadeMedida;
+    }
+
+    /** Quantidade na unidadeMedida (2 xícaras de 120 g -> 240). */
+    public BigDecimal getQuantidadeEquivalente() {
+        return medida != null ? medida.equivalente(quantidade) : quantidade;
     }
 
     public BigDecimal getCusto() {

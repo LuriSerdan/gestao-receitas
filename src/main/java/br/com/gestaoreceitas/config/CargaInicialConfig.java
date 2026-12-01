@@ -3,6 +3,7 @@ package br.com.gestaoreceitas.config;
 import br.com.gestaoreceitas.service.CargaInicialService;
 import br.com.gestaoreceitas.service.CargaInicialService.CategoriaInicial;
 import br.com.gestaoreceitas.service.CargaInicialService.IngredienteInicial;
+import br.com.gestaoreceitas.service.CargaInicialService.MedidaInicial;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -36,6 +37,7 @@ public class CargaInicialConfig implements ApplicationRunner {
 
     static final String CHAVE_CATEGORIAS = "categorias-v1";
     static final String CHAVE_INGREDIENTES = "ingredientes-v1";
+    static final String CHAVE_MEDIDAS = "medidas-caseiras-v1";
 
     static final List<CategoriaInicial> CATEGORIAS = List.of(
             new CategoriaInicial("Massas", "Massas frescas e secas, lasanhas e nhoques"),
@@ -67,6 +69,25 @@ public class CargaInicialConfig implements ApplicationRunner {
             new IngredienteInicial("Alho", G, "200", "6.50"),
             new IngredienteInicial("Molho de tomate", G, "340", "3.90"));
 
+    // ingrediente, medida, quantidade equivalente, unidade (valores aproximados de referência)
+    static final List<MedidaInicial> MEDIDAS = List.of(
+            new MedidaInicial("Farinha de trigo", "xícara (chá)", "120", G),
+            new MedidaInicial("Farinha de trigo", "colher (sopa)", "7.5", G),
+            new MedidaInicial("Açúcar refinado", "xícara (chá)", "180", G),
+            new MedidaInicial("Açúcar refinado", "colher (sopa)", "12", G),
+            new MedidaInicial("Leite integral", "xícara (chá)", "240", ML),
+            new MedidaInicial("Leite integral", "copo americano", "190", ML),
+            new MedidaInicial("Óleo de soja", "xícara (chá)", "240", ML),
+            new MedidaInicial("Óleo de soja", "colher (sopa)", "15", ML),
+            new MedidaInicial("Manteiga", "colher (sopa)", "20", G),
+            new MedidaInicial("Arroz branco", "xícara (chá)", "200", G),
+            new MedidaInicial("Sal refinado", "colher (chá)", "5", G),
+            new MedidaInicial("Fermento químico em pó", "colher (sopa)", "10", G),
+            new MedidaInicial("Chocolate em pó", "xícara (chá)", "90", G),
+            new MedidaInicial("Chocolate em pó", "colher (sopa)", "6", G),
+            new MedidaInicial("Cebola", "unidade média", "150", G),
+            new MedidaInicial("Alho", "dente", "5", G));
+
     private final CargaInicialService cargaInicialService;
     private final boolean habilitada;
 
@@ -84,6 +105,7 @@ public class CargaInicialConfig implements ApplicationRunner {
         }
         registrar("categorias", cargaInicialService.carregarCategorias(CHAVE_CATEGORIAS, CATEGORIAS));
         registrar("ingredientes", cargaInicialService.carregarIngredientes(CHAVE_INGREDIENTES, INGREDIENTES));
+        registrar("medidas caseiras", cargaInicialService.carregarMedidas(CHAVE_MEDIDAS, MEDIDAS));
     }
 
     private static void registrar(String tipo, int resultado) {

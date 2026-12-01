@@ -8,16 +8,20 @@ import br.com.gestaoreceitas.exception.RecursoNaoEncontradoException;
 import br.com.gestaoreceitas.exception.RegraNegocioException;
 import br.com.gestaoreceitas.model.Categoria;
 import br.com.gestaoreceitas.model.Ingrediente;
+import br.com.gestaoreceitas.model.MedidaCaseira;
 import br.com.gestaoreceitas.model.Receita;
 import br.com.gestaoreceitas.model.ReceitaIngrediente;
+import br.com.gestaoreceitas.model.UnidadeMedida;
 import br.com.gestaoreceitas.repository.CategoriaRepository;
 import br.com.gestaoreceitas.repository.IngredienteRepository;
+import br.com.gestaoreceitas.repository.MedidaCaseiraRepository;
 import br.com.gestaoreceitas.repository.ReceitaRepository;
 import br.com.gestaoreceitas.service.CalculoCustoService.ItemCalculo;
 import br.com.gestaoreceitas.service.CalculoCustoService.ResultadoFinanceiro;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -36,6 +40,9 @@ import java.util.stream.Collectors;
  * recalcularPorIngrediente atualiza todas as receitas que o usam.
  *
  * A quantidade de porções é fixa: não há ajuste de porções nem quantidades ajustadas.
+ *
+ * Itens medidos em medida caseira (ex.: 2 xícaras de farinha) são convertidos pela
+ * equivalência cadastrada (1 xícara = 120 g -> 240 g) antes do cálculo do custo.
  */
 @Service
 public class ReceitaService {
@@ -44,13 +51,35 @@ public class ReceitaService {
     private final CategoriaRepository categoriaRepository;
     private final IngredienteRepository ingredienteRepository;
     private final CalculoCustoService calculoCustoService;
+    private final MedidaCaseiraRepository medidaCaseiraRepository;
 
     public ReceitaService(ReceitaRepository receitaRepository, CategoriaRepository categoriaRepository,
-                          IngredienteRepository ingredienteRepository, CalculoCustoService calculoCustoService) {
+                          IngredienteRepository ingredienteRepository, CalculoCustoService calculoCustoService,
+                          MedidaCaseiraRepository medidaCaseiraRepository) {
         this.receitaRepository = receitaRepository;
         this.categoriaRepository = categoriaRepository;
         this.ingredienteRepository = ingredienteRepository;
         this.calculoCustoService = calculoCustoService;
+        this.medidaCaseiraRepository = medidaCaseiraRepository;
+    }
+
+    /** Item da requisição já validado, com o ingrediente e a medida caseira (se houver) carregados. */
+    private record ItemResolvido(ItemReceitaRequest dados, Ingrediente ingrediente, MedidaCaseira medida) {
+
+        UnidadeMedida unidade() {
+            return medida != null ? medida.getUnidadeMedida() : dados.unidadeMedida();
+        }
+
+        ReceitaIngrediente novoItem() {
+            return medida != null
+                    ? new ReceitaIngrediente(ingrediente, dados.quantidade(), medida)
+                    : new ReceitaIngrediente(ingrediente, dados.quantidade(), dados.unidadeMedida());
+        }
+
+        ItemCalculo paraCalculo() {
+            BigDecimal quantidade = medida != null ? medida.equivalente(dados.quantidade()) : dados.quantidade();
+            return new ItemCalculo(ingrediente, quantidade, unidade());
+        }
     }
 
     /** Lista receitas filtrando opcionalmente por nome e categoria. */
@@ -70,15 +99,12 @@ public class ReceitaService {
     public Receita criar(ReceitaRequest dados) {
         calculoCustoService.validarMargem(dados.margemLucro());
         Categoria categoria = buscarCategoria(dados.categoriaId());
-        Map<Long, Ingrediente> ingredientes = carregarIngredientes(dados.ingredientes(), Set.of(), false);
+        List<ItemResolvido> itens = resolverItens(dados.ingredientes(), Set.of(), false);
 
         Receita receita = new Receita(Textos.normalizarNome(dados.nome()), categoria, dados.porcoes(),
                 dados.margemLucro());
         preencherTextos(receita, dados);
-        for (ItemReceitaRequest item : dados.ingredientes()) {
-            receita.adicionarItem(new ReceitaIngrediente(
-                    ingredientes.get(item.ingredienteId()), item.quantidade(), item.unidadeMedida()));
-        }
+        itens.forEach(item -> receita.adicionarItem(item.novoItem()));
 
         aplicarCalculo(receita);
         return receitaRepository.save(receita);
@@ -97,7 +123,7 @@ public class ReceitaService {
 
         Map<Long, ReceitaIngrediente> itensAtuais = receita.getItens().stream()
                 .collect(Collectors.toMap(item -> item.getIngrediente().getId(), Function.identity()));
-        Map<Long, Ingrediente> ingredientes = carregarIngredientes(dados.ingredientes(), itensAtuais.keySet(), false);
+        List<ItemResolvido> itens = resolverItens(dados.ingredientes(), itensAtuais.keySet(), false);
 
         receita.setNome(Textos.normalizarNome(dados.nome()));
         receita.setCategoria(categoria);
@@ -106,15 +132,14 @@ public class ReceitaService {
         preencherTextos(receita, dados);
 
         Set<Long> idsEnviados = new HashSet<>();
-        for (ItemReceitaRequest item : dados.ingredientes()) {
-            idsEnviados.add(item.ingredienteId());
-            ReceitaIngrediente existente = itensAtuais.get(item.ingredienteId());
+        for (ItemResolvido item : itens) {
+            idsEnviados.add(item.ingrediente().getId());
+            ReceitaIngrediente existente = itensAtuais.get(item.ingrediente().getId());
             if (existente != null) {
-                existente.setQuantidade(item.quantidade());
-                existente.setUnidadeMedida(item.unidadeMedida());
+                existente.setQuantidade(item.dados().quantidade());
+                existente.usar(item.medida(), item.dados().unidadeMedida());
             } else {
-                receita.adicionarItem(new ReceitaIngrediente(
-                        ingredientes.get(item.ingredienteId()), item.quantidade(), item.unidadeMedida()));
+                receita.adicionarItem(item.novoItem());
             }
         }
         itensAtuais.forEach((ingredienteId, item) -> {
@@ -140,12 +165,9 @@ public class ReceitaService {
         calculoCustoService.validarMargem(dados.margemLucro());
         // Na simulação são aceitos ingredientes desativados, pois a tela pode estar editando
         // uma receita antiga que ainda os usa; o salvamento faz a validação definitiva.
-        Map<Long, Ingrediente> ingredientes = carregarIngredientes(dados.ingredientes(), Set.of(), true);
+        List<ItemResolvido> resolvidos = resolverItens(dados.ingredientes(), Set.of(), true);
 
-        List<ItemCalculo> itens = dados.ingredientes().stream()
-                .map(item -> new ItemCalculo(ingredientes.get(item.ingredienteId()), item.quantidade(),
-                        item.unidadeMedida()))
-                .toList();
+        List<ItemCalculo> itens = resolvidos.stream().map(ItemResolvido::paraCalculo).toList();
         ResultadoFinanceiro resultado = calculoCustoService.calcular(itens, dados.porcoes(), dados.margemLucro());
 
         List<ResumoFinanceiroResponse.Item> itensResposta = new ArrayList<>();
@@ -175,7 +197,8 @@ public class ReceitaService {
     void aplicarCalculo(Receita receita) {
         List<ReceitaIngrediente> itens = receita.getItens();
         List<ItemCalculo> paraCalcular = itens.stream()
-                .map(item -> new ItemCalculo(item.getIngrediente(), item.getQuantidade(), item.getUnidadeMedida()))
+                .map(item -> new ItemCalculo(item.getIngrediente(), item.getQuantidadeEquivalente(),
+                        item.getUnidadeMedida()))
                 .toList();
 
         ResultadoFinanceiro resultado = calculoCustoService.calcular(
@@ -200,11 +223,14 @@ public class ReceitaService {
      * - não pode haver ingrediente repetido;
      * - todos precisam existir;
      * - a unidade usada precisa ser compatível com a unidade de compra;
+     * - a medida caseira, quando informada, precisa ser do próprio ingrediente;
      * - ingredientes desativados só são aceitos se já estavam na receita
      *   (ou na simulação, quando permitirInativos = true).
+     *
+     * @return os itens na mesma ordem da requisição
      */
-    private Map<Long, Ingrediente> carregarIngredientes(List<ItemReceitaRequest> itens, Set<Long> idsJaNaReceita,
-                                                        boolean permitirInativos) {
+    private List<ItemResolvido> resolverItens(List<ItemReceitaRequest> itens, Set<Long> idsJaNaReceita,
+                                              boolean permitirInativos) {
         if (itens == null || itens.isEmpty()) {
             throw new RegraNegocioException("A receita deve ter pelo menos um ingrediente.");
         }
@@ -225,19 +251,39 @@ public class ReceitaService {
             throw new RegraNegocioException("Ingrediente(s) não encontrado(s): " + inexistentes + ".");
         }
 
+        Set<Long> idsMedidas = porId.values().stream()
+                .map(ItemReceitaRequest::medidaId).filter(id -> id != null).collect(Collectors.toSet());
+        Map<Long, MedidaCaseira> medidas = new HashMap<>();
+        if (!idsMedidas.isEmpty()) {
+            medidaCaseiraRepository.findAllById(idsMedidas).forEach(m -> medidas.put(m.getId(), m));
+        }
+
+        List<ItemResolvido> resolvidos = new ArrayList<>();
         for (ItemReceitaRequest item : porId.values()) {
             Ingrediente ingrediente = encontrados.get(item.ingredienteId());
             if (!ingrediente.isAtivo() && !permitirInativos && !idsJaNaReceita.contains(ingrediente.getId())) {
                 throw new RegraNegocioException("O ingrediente '" + ingrediente.getNome()
                         + "' está desativado e não pode ser adicionado.");
             }
-            if (!item.unidadeMedida().isCompativelCom(ingrediente.getUnidadeMedida())) {
-                throw new RegraNegocioException("A unidade '" + item.unidadeMedida().getSigla()
+            MedidaCaseira medida = null;
+            if (item.medidaId() != null) {
+                medida = medidas.get(item.medidaId());
+                if (medida == null || !medida.getIngrediente().getId().equals(ingrediente.getId())) {
+                    throw new RegraNegocioException("A medida caseira informada não pertence ao ingrediente '"
+                            + ingrediente.getNome() + "'.");
+                }
+            } else if (item.unidadeMedida() == null) {
+                throw new RegraNegocioException("Informe a unidade do ingrediente '" + ingrediente.getNome() + "'.");
+            }
+            ItemResolvido resolvido = new ItemResolvido(item, ingrediente, medida);
+            if (!resolvido.unidade().isCompativelCom(ingrediente.getUnidadeMedida())) {
+                throw new RegraNegocioException("A unidade '" + resolvido.unidade().getSigla()
                         + "' não é compatível com o ingrediente '" + ingrediente.getNome() + "', comprado em '"
                         + ingrediente.getUnidadeMedida().getSigla() + "'.");
             }
+            resolvidos.add(resolvido);
         }
-        return encontrados;
+        return resolvidos;
     }
 
     private static void preencherTextos(Receita receita, ReceitaRequest dados) {

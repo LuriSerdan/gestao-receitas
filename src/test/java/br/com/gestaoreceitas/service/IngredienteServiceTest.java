@@ -39,6 +39,9 @@ class IngredienteServiceTest {
     @Mock
     private HistoricoPrecoService historicoPrecoService;
 
+    @Mock
+    private MedidaCaseiraService medidaCaseiraService;
+
     @InjectMocks
     private IngredienteService ingredienteService;
 
@@ -118,7 +121,23 @@ class IngredienteServiceTest {
         ingredienteService.excluir(1L);
 
         verify(historicoPrecoService).excluirDoIngrediente(1L);
+        verify(medidaCaseiraService).excluirDoIngrediente(1L);
         verify(ingredienteRepository).delete(farinha);
+    }
+
+    @Test
+    void naoMudaDeGrandezaSeTemMedidasCaseiras() {
+        Ingrediente farinha = farinhaEmKg();
+        when(ingredienteRepository.findById(1L)).thenReturn(Optional.of(farinha));
+        when(ingredienteRepository.existsByNomeIgnoreCaseAndIdNot("Farinha de trigo", 1L)).thenReturn(false);
+        when(receitaIngredienteRepository.countByIngredienteId(1L)).thenReturn(0L);
+        when(medidaCaseiraService.contarDoIngrediente(1L)).thenReturn(2L);
+
+        assertThatThrownBy(() -> ingredienteService.atualizar(1L,
+                requisicao("Farinha de trigo", UnidadeMedida.UN, "8.00", "1")))
+                .isInstanceOf(ConflitoException.class)
+                .hasMessageContaining("medida");
+        assertThat(farinha.getUnidadeMedida()).isEqualTo(UnidadeMedida.KG);
     }
 
     @Test

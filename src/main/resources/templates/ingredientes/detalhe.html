@@ -102,6 +102,58 @@
                         A variação compara o preço de referência com o registro anterior.
                     </p>
                 </div>
+
+                <div class="cartao mt-3" id="medidas">
+                    <div class="cartao-cabecalho">
+                        <h2>Medidas caseiras</h2>
+                        <small th:text="${#lists.size(medidas)} + ' cadastrada(s)'">0</small>
+                    </div>
+                    <p class="text-secondary small" th:if="${#lists.isEmpty(medidas)}">
+                        Nenhuma medida cadastrada. Cadastre, por exemplo, quanto pesa uma xícara deste ingrediente
+                        para usá-la nas receitas.
+                    </p>
+                    <ul class="list-unstyled mb-3" th:unless="${#lists.isEmpty(medidas)}">
+                        <li class="d-flex align-items-center justify-content-between py-1 border-bottom"
+                            th:each="m : ${medidas}">
+                            <span>
+                                1 <span class="fw-medium" th:text="${m.nome}">xícara</span>
+                                = <span th:text="${@fmt.quantidade(m.quantidade)} + ' ' + ${m.unidadeSigla}">120 g</span>
+                            </span>
+                            <form th:action="@{/ingredientes/{id}/medidas/{m}/excluir(id=${i.id},m=${m.id})}" method="post"
+                                  class="m-0">
+                                <button type="submit" class="btn btn-icone perigo" title="Excluir medida"
+                                        th:attr="aria-label='Excluir medida ' + ${m.nome}">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </form>
+                        </li>
+                    </ul>
+
+                    <form th:action="@{/ingredientes/{id}/medidas(id=${i.id})}" method="post">
+                        <label class="form-label small mb-1" for="medida-nome">Nova medida</label>
+                        <div class="d-flex align-items-center gap-2 mb-2">
+                            <span>1</span>
+                            <input type="text" id="medida-nome" name="nome" class="form-control" maxlength="60"
+                                   placeholder="xícara (chá)" required>
+                        </div>
+                        <div class="d-flex align-items-center gap-2">
+                            <span>=</span>
+                            <input type="number" name="quantidade" class="form-control" min="0" step="any"
+                                   placeholder="120" aria-label="Quantidade equivalente" required>
+                            <select name="unidadeMedida" class="form-select" aria-label="Unidade" style="max-width: 6rem">
+                                <option th:each="u : ${unidadesMedida}" th:value="${u.codigo}" th:text="${u.sigla}"
+                                        th:selected="${u.codigo == i.unidadeMedida.name()}">g</option>
+                            </select>
+                            <button type="submit" class="btn btn-primario" title="Adicionar medida">
+                                <i class="bi bi-plus-lg"></i>
+                            </button>
+                        </div>
+                    </form>
+                    <p class="resumo-nota">
+                        A equivalência é usada no cálculo do custo quando a receita informa a quantidade
+                        nesta medida. Medidas usadas em receitas não podem ser excluídas.
+                    </p>
+                </div>
             </div>
         </div>
     </div>

@@ -312,6 +312,12 @@ o arredondamento para 2 casas acontece só na apresentação.
   ser **≥ 0% e < 100%**.
 - Conversões só entre unidades compatíveis (g ↔ kg, ml ↔ L). Ingredientes em unidades (ex.: ovos)
   não são convertidos para peso ou volume.
+- **Medidas caseiras** são conversões cadastradas explicitamente por ingrediente
+  (ex.: 1 xícara (chá) de farinha = 120 g). Uma receita que usa 2 xícaras é calculada como 240 g.
+  A equivalência precisa estar numa unidade da mesma grandeza da unidade de compra. Medidas usadas em
+  receitas não podem ser excluídas, e um ingrediente com medidas não pode mudar de grandeza.
+- **Histórico de preços**: cada cadastro ou mudança de preço, quantidade ou unidade de compra gera um
+  registro, comparado pelo preço de referência (R$/kg, R$/L ou R$/un).
 - Ao alterar o preço, a quantidade ou a unidade de um ingrediente, **todas as receitas que o usam são
   recalculadas**.
 - A quantidade de porções é fixa: não há ajuste de porções.
@@ -335,6 +341,7 @@ receitas, incluindo a data inicial e a data final.
 | `/` | Dashboard |
 | `/receitas`, `/receitas/nova`, `/receitas/{id}`, `/receitas/{id}/editar` | Receitas |
 | `/ingredientes`, `/ingredientes/novo`, `/ingredientes/{id}/editar` | Ingredientes |
+| `/ingredientes/{id}` | Histórico de preços (tabela e gráfico) e medidas caseiras do ingrediente |
 | `/categorias`, `/categorias/nova`, `/categorias/{id}/editar` | Categorias |
 | `/relatorios?inicio=AAAA-MM-DD&fim=AAAA-MM-DD` | Relatórios |
 | `/admin/usuarios` | Usuários (somente ADMIN) |
@@ -362,6 +369,10 @@ exigem o **token CSRF** no cabeçalho `X-CSRF-TOKEN` (obtido em `GET /api/auth/c
 | PUT | `/api/ingredientes/{id}` | Atualiza e recalcula as receitas | 200, 400, 404, 409 |
 | PATCH | `/api/ingredientes/{id}/desativar` · `/reativar` | Desativação lógica | 200, 404 |
 | DELETE | `/api/ingredientes/{id}` | Exclui (bloqueado se usado) | 204, 404, 409 |
+| GET | `/api/ingredientes/{id}/historico` | Histórico de preços, com preço de referência e variação | 200, 404 |
+| GET | `/api/ingredientes/{id}/medidas` | Medidas caseiras do ingrediente | 200, 404 |
+| POST | `/api/ingredientes/{id}/medidas` | Cria medida (`nome`, `quantidade`, `unidadeMedida`) | 201, 400, 404, 409 |
+| DELETE | `/api/ingredientes/{id}/medidas/{medidaId}` | Exclui medida (bloqueado se usada) | 204, 404, 409 |
 | GET | `/api/receitas?nome=&categoriaId=` | Lista/busca receitas | 200 |
 | GET | `/api/receitas/{id}` | Detalhe com ingredientes e custos | 200, 404 |
 | POST | `/api/receitas` | Cria e calcula | 201, 400 |

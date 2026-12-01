@@ -4,6 +4,7 @@ import br.com.gestaoreceitas.model.Ingrediente;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
+import java.util.Optional;
 
 public interface IngredienteRepository extends JpaRepository<Ingrediente, Long> {
 
@@ -16,6 +17,8 @@ public interface IngredienteRepository extends JpaRepository<Ingrediente, Long> 
     List<Ingrediente> findByNomeContainingIgnoreCaseAndAtivoTrueOrderByNomeAsc(String nome);
 
     boolean existsByNomeIgnoreCase(String nome);
+
+    Optional<Ingrediente> findFirstByNomeIgnoreCase(String nome);
 
     boolean existsByNomeIgnoreCaseAndIdNot(String nome, Long id);
 

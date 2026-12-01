@@ -3,11 +3,14 @@ package br.com.gestaoreceitas.controller;
 import br.com.gestaoreceitas.dto.HistoricoPrecoResponse;
 import br.com.gestaoreceitas.dto.IngredienteRequest;
 import br.com.gestaoreceitas.dto.IngredienteResponse;
+import br.com.gestaoreceitas.dto.MedidaCaseiraRequest;
+import br.com.gestaoreceitas.dto.MedidaCaseiraResponse;
 import br.com.gestaoreceitas.dto.UnidadeMedidaResponse;
 import br.com.gestaoreceitas.model.Ingrediente;
 import br.com.gestaoreceitas.model.UnidadeMedida;
 import br.com.gestaoreceitas.service.HistoricoPrecoService;
 import br.com.gestaoreceitas.service.IngredienteService;
+import br.com.gestaoreceitas.service.MedidaCaseiraService;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -36,11 +39,14 @@ public class IngredienteApiController {
 
     private final IngredienteService ingredienteService;
     private final HistoricoPrecoService historicoPrecoService;
+    private final MedidaCaseiraService medidaCaseiraService;
 
     public IngredienteApiController(IngredienteService ingredienteService,
-                                    HistoricoPrecoService historicoPrecoService) {
+                                    HistoricoPrecoService historicoPrecoService,
+                                    MedidaCaseiraService medidaCaseiraService) {
         this.ingredienteService = ingredienteService;
         this.historicoPrecoService = historicoPrecoService;
+        this.medidaCaseiraService = medidaCaseiraService;
     }
 
     /** GET /api/ingredientes?nome=far&incluirInativos=true */
@@ -66,6 +72,29 @@ public class IngredienteApiController {
     public List<HistoricoPrecoResponse> historico(@PathVariable Long id) {
         ingredienteService.buscarPorId(id);
         return historicoPrecoService.listar(id);
+    }
+
+    /** Medidas caseiras do ingrediente. 404 se o ingrediente não existir. */
+    @GetMapping("/{id}/medidas")
+    public List<MedidaCaseiraResponse> medidas(@PathVariable Long id) {
+        ingredienteService.buscarPorId(id);
+        return medidaCaseiraService.listarDoIngrediente(id).stream().map(MedidaCaseiraResponse::de).toList();
+    }
+
+    @PostMapping("/{id}/medidas")
+    public ResponseEntity<MedidaCaseiraResponse> criarMedida(@PathVariable Long id,
+                                                             @Valid @RequestBody MedidaCaseiraRequest dados) {
+        MedidaCaseiraResponse criada = MedidaCaseiraResponse.de(medidaCaseiraService.criar(id, dados));
+        URI local = ServletUriComponentsBuilder.fromCurrentRequest()
+                .path("/{medidaId}").buildAndExpand(criada.id()).toUri();
+        return ResponseEntity.created(local).body(criada);
+    }
+
+    /** 409 se a medida for usada em alguma receita. */
+    @DeleteMapping("/{id}/medidas/{medidaId}")
+    public ResponseEntity<Void> excluirMedida(@PathVariable Long id, @PathVariable Long medidaId) {
+        medidaCaseiraService.excluir(id, medidaId);
+        return ResponseEntity.noContent().build();
     }
 
     @PostMapping

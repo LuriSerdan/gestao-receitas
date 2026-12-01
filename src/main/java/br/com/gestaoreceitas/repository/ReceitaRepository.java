@@ -31,7 +31,7 @@ public interface ReceitaRepository extends JpaRepository<Receita, Long> {
     List<Receita> buscar(@Param("nome") String nome, @Param("categoriaId") Long categoriaId);
 
     /** Receita com categoria e ingredientes carregados de uma vez (evita várias consultas). */
-    @EntityGraph(attributePaths = {"categoria", "itens", "itens.ingrediente"})
+    @EntityGraph(attributePaths = {"categoria", "itens", "itens.ingrediente", "itens.medida"})
     Optional<Receita> findComItensById(Long id);
 
     /** Receitas que usam um ingrediente (para recalcular quando o preço dele muda). */

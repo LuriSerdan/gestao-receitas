@@ -125,6 +125,8 @@
                                     <option value="">Unid.</option>
                                     <option th:each="u : ${unidades}" th:value="${u.codigo}" th:text="${u.sigla}"
                                             th:attr="data-grandeza=${u.grandeza}">g</option>
+                                    <option th:each="m : ${medidas}" th:value="'M' + ${m.id}" th:text="${m.rotulo}"
+                                            th:attr="data-ingrediente=${m.ingredienteId}">xícara (120 g)</option>
                                 </select>
                                 <div class="invalid-feedback" th:errors="*{itens[__${st.index}__].unidadeMedida}"></div>
                             </div>
@@ -162,6 +164,8 @@
                                     <option value="">Unid.</option>
                                     <option th:each="u : ${unidades}" th:value="${u.codigo}" th:text="${u.sigla}"
                                             th:attr="data-grandeza=${u.grandeza}">g</option>
+                                    <option th:each="m : ${medidas}" th:value="'M' + ${m.id}" th:text="${m.rotulo}"
+                                            th:attr="data-ingrediente=${m.ingredienteId}">xícara (120 g)</option>
                                 </select>
                             </div>
                             <div>
@@ -176,6 +180,8 @@
 
                     <p class="form-text mb-0 mt-2">
                         A unidade deve ser compatível com a de compra do ingrediente: g e kg, ml e L, ou unidades.
+                        Também é possível usar as medidas caseiras cadastradas na página do ingrediente
+                        (ex.: xícara, colher).
                     </p>
                 </div>
 

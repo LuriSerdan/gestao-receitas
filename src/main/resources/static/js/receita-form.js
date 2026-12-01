@@ -1,7 +1,8 @@
 /*
  * Formulário de receita:
  * - adicionar e remover linhas de ingredientes;
- * - mostrar só as unidades compatíveis com o ingrediente escolhido;
+ * - mostrar só as unidades compatíveis com o ingrediente escolhido e as medidas
+ *   caseiras dele (opções com valor "M" + id da medida);
  * - atualizar o resumo financeiro chamando POST /api/receitas/simular
  *   (o cálculo é sempre feito no servidor, na camada service).
  */
@@ -50,7 +51,9 @@
         });
     }
 
-    /** Habilita apenas as unidades da mesma grandeza do ingrediente (g/kg, ml/L ou un). */
+    const MEDIDA = /^M(\d+)$/;
+
+    /** Habilita as unidades da mesma grandeza do ingrediente (g/kg, ml/L ou un) e as medidas caseiras dele. */
     function ajustarUnidades(linha, usarUnidadePadrao) {
         const ingrediente = campo(linha, 'ingredienteId');
         const unidade = campo(linha, 'unidadeMedida');
@@ -61,7 +64,10 @@
             if (!o.value) {
                 return;
             }
-            const compativel = !grandeza || o.getAttribute('data-grandeza') === grandeza;
+            const ingredienteDaMedida = o.getAttribute('data-ingrediente');
+            const compativel = ingredienteDaMedida
+                ? Boolean(grandeza) && ingredienteDaMedida === ingrediente.value
+                : !grandeza || o.getAttribute('data-grandeza') === grandeza;
             o.disabled = !compativel;
             o.hidden = !compativel;
         });
@@ -148,7 +154,10 @@
             linha.querySelector('[data-custo]').textContent = '—';
             if (id && quantidade !== null && quantidade > 0 && unidade) {
                 linhasValidas.push(linha);
-                ingredientes.push({ ingredienteId: Number(id), quantidade: quantidade, unidadeMedida: unidade });
+                const medida = MEDIDA.exec(unidade);
+                ingredientes.push(medida
+                    ? { ingredienteId: Number(id), quantidade: quantidade, medidaId: Number(medida[1]) }
+                    : { ingredienteId: Number(id), quantidade: quantidade, unidadeMedida: unidade });
             }
         });
 

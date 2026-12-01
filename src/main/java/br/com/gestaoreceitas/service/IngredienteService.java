@@ -22,6 +22,8 @@ import java.util.List;
  *   da mesma grandeza (ex.: KG -> G), para não invalidar as quantidades das receitas.
  * - Cada mudança de preço, quantidade de compra ou unidade gera um registro no
  *   histórico de preços.
+ * - Ingrediente com medidas caseiras também não pode mudar de grandeza, pois as
+ *   equivalências das medidas deixariam de valer.
  */
 @Service
 public class IngredienteService {
@@ -30,15 +32,18 @@ public class IngredienteService {
     private final ReceitaIngredienteRepository receitaIngredienteRepository;
     private final ReceitaService receitaService;
     private final HistoricoPrecoService historicoPrecoService;
+    private final MedidaCaseiraService medidaCaseiraService;
 
     public IngredienteService(IngredienteRepository ingredienteRepository,
                               ReceitaIngredienteRepository receitaIngredienteRepository,
                               ReceitaService receitaService,
-                              HistoricoPrecoService historicoPrecoService) {
+                              HistoricoPrecoService historicoPrecoService,
+                              MedidaCaseiraService medidaCaseiraService) {
         this.ingredienteRepository = ingredienteRepository;
         this.receitaIngredienteRepository = receitaIngredienteRepository;
         this.receitaService = receitaService;
         this.historicoPrecoService = historicoPrecoService;
+        this.medidaCaseiraService = medidaCaseiraService;
     }
 
     /**
@@ -102,6 +107,12 @@ public class IngredienteService {
                         + unidadeAtual.getGrandeza().name().toLowerCase() + ". A nova unidade deve ser da mesma "
                         + "grandeza (por exemplo, KG e G, ou L e ML).");
             }
+            long medidas = medidaCaseiraService.contarDoIngrediente(id);
+            if (medidas > 0) {
+                throw new ConflitoException("O ingrediente tem " + medidas + " medida(s) caseira(s) cadastrada(s) em "
+                        + unidadeAtual.getGrandeza().name().toLowerCase() + ". Exclua as medidas antes de mudar "
+                        + "para uma unidade de outra grandeza.");
+            }
         }
 
         boolean precoMudou = historicoPrecoService.precoMudou(ingrediente, dados.precoCompra(),
@@ -143,7 +154,7 @@ public class IngredienteService {
 
     /**
      * Exclusão física, permitida somente se nenhuma receita usar o ingrediente.
-     * O histórico de preços do ingrediente é excluído junto.
+     * O histórico de preços e as medidas caseiras do ingrediente são excluídos junto.
      */
     @Transactional
     public void excluir(Long id) {
@@ -154,6 +165,7 @@ public class IngredienteService {
                     + "excluído. Desative-o para que não apareça em novas receitas.");
         }
         historicoPrecoService.excluirDoIngrediente(id);
+        medidaCaseiraService.excluirDoIngrediente(id);
         ingredienteRepository.delete(ingrediente);
     }
 }

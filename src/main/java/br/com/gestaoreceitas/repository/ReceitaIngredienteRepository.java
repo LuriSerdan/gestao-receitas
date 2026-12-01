@@ -7,4 +7,7 @@ public interface ReceitaIngredienteRepository extends JpaRepository<ReceitaIngre
 
     /** Quantidade de receitas que usam o ingrediente (cada receita tem o ingrediente no máximo uma vez). */
     long countByIngredienteId(Long ingredienteId);
+
+    /** Quantidade de itens de receita que usam a medida caseira. */
+    long countByMedidaId(Long medidaId);
 }

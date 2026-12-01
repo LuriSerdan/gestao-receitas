@@ -2,12 +2,16 @@ package br.com.gestaoreceitas.controller;
 
 import br.com.gestaoreceitas.dto.IngredienteForm;
 import br.com.gestaoreceitas.dto.IngredienteResponse;
+import br.com.gestaoreceitas.dto.MedidaCaseiraRequest;
+import br.com.gestaoreceitas.dto.MedidaCaseiraResponse;
 import br.com.gestaoreceitas.dto.UnidadeMedidaResponse;
 import br.com.gestaoreceitas.exception.ConflitoException;
 import br.com.gestaoreceitas.exception.RecursoDuplicadoException;
+import br.com.gestaoreceitas.exception.RegraNegocioException;
 import br.com.gestaoreceitas.model.UnidadeMedida;
 import br.com.gestaoreceitas.service.HistoricoPrecoService;
 import br.com.gestaoreceitas.service.IngredienteService;
+import br.com.gestaoreceitas.service.MedidaCaseiraService;
 import jakarta.validation.Valid;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -32,11 +36,14 @@ public class IngredienteWebController {
 
     private final IngredienteService ingredienteService;
     private final HistoricoPrecoService historicoPrecoService;
+    private final MedidaCaseiraService medidaCaseiraService;
 
     public IngredienteWebController(IngredienteService ingredienteService,
-                                    HistoricoPrecoService historicoPrecoService) {
+                                    HistoricoPrecoService historicoPrecoService,
+                                    MedidaCaseiraService medidaCaseiraService) {
         this.ingredienteService = ingredienteService;
         this.historicoPrecoService = historicoPrecoService;
+        this.medidaCaseiraService = medidaCaseiraService;
     }
 
     @ModelAttribute("unidades")
@@ -76,13 +83,47 @@ public class IngredienteWebController {
         return "redirect:/ingredientes";
     }
 
-    /** Detalhe do ingrediente com o histórico de preços. */
+    /** Detalhe do ingrediente com o histórico de preços e as medidas caseiras. */
     @GetMapping("/{id}")
     public String detalhe(@PathVariable Long id, Model model) {
-        model.addAttribute("ingrediente", IngredienteResponse.de(ingredienteService.buscarPorId(id)));
+        IngredienteResponse ingrediente = IngredienteResponse.de(ingredienteService.buscarPorId(id));
+        UnidadeMedida unidadeCompra = ingrediente.unidadeMedida();
+        model.addAttribute("ingrediente", ingrediente);
         model.addAttribute("historico", historicoPrecoService.listar(id));
         model.addAttribute("receitasQueUsam", ingredienteService.contarReceitas(id));
+        model.addAttribute("medidas", medidaCaseiraService.listarDoIngrediente(id).stream()
+                .map(MedidaCaseiraResponse::de).toList());
+        model.addAttribute("unidadesMedida", Arrays.stream(UnidadeMedida.values())
+                .filter(u -> u.isCompativelCom(unidadeCompra))
+                .map(UnidadeMedidaResponse::de).toList());
         return "ingredientes/detalhe";
+    }
+
+    @PostMapping("/{id}/medidas")
+    public String criarMedida(@PathVariable Long id, @Valid @ModelAttribute MedidaCaseiraRequest medida,
+                              BindingResult resultado, RedirectAttributes redirect) {
+        if (resultado.hasErrors()) {
+            redirect.addFlashAttribute("erro", resultado.getAllErrors().get(0).getDefaultMessage());
+        } else {
+            try {
+                String nome = medidaCaseiraService.criar(id, medida).getNome();
+                redirect.addFlashAttribute("sucesso", "Medida \"" + nome + "\" cadastrada.");
+            } catch (RecursoDuplicadoException | RegraNegocioException e) {
+                redirect.addFlashAttribute("erro", e.getMessage());
+            }
+        }
+        return "redirect:/ingredientes/" + id + "#medidas";
+    }
+
+    @PostMapping("/{id}/medidas/{medidaId}/excluir")
+    public String excluirMedida(@PathVariable Long id, @PathVariable Long medidaId, RedirectAttributes redirect) {
+        try {
+            medidaCaseiraService.excluir(id, medidaId);
+            redirect.addFlashAttribute("sucesso", "Medida excluída.");
+        } catch (ConflitoException e) {
+            redirect.addFlashAttribute("erro", e.getMessage());
+        }
+        return "redirect:/ingredientes/" + id + "#medidas";
     }
 
     @GetMapping("/{id}/editar")

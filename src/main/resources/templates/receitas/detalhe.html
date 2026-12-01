@@ -52,7 +52,13 @@
                                 <span th:text="${item.ingredienteNome}">Ingrediente</span>
                                 <span th:unless="${item.ingredienteAtivo}" class="selo selo-alerta ms-1">Desativado</span>
                             </td>
-                            <td class="num" th:text="${@fmt.quantidade(item.quantidade)} + ' ' + ${item.unidadeSigla}">0 g</td>
+                            <td class="num" th:if="${item.medidaNome == null}"
+                                th:text="${@fmt.quantidade(item.quantidade)} + ' ' + ${item.unidadeSigla}">0 g</td>
+                            <td class="num" th:if="${item.medidaNome != null}">
+                                <span th:text="${@fmt.quantidade(item.quantidade)} + ' ' + ${item.medidaNome}">2 xícara</span>
+                                <div class="small text-secondary"
+                                     th:text="'= ' + ${@fmt.quantidade(item.quantidadeEquivalente)} + ' ' + ${item.unidadeSigla}">= 240 g</div>
+                            </td>
                             <td class="num" th:text="${@fmt.moeda(item.custo)}">R$ 0,00</td>
                         </tr>
                         </tbody>

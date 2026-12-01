@@ -57,8 +57,15 @@ public class ReceitaForm {
     @NotEmpty(message = "Adicione pelo menos um ingrediente.")
     private List<Item> itens = new ArrayList<>();
 
-    /** Uma linha de ingrediente do formulário. */
+    /**
+     * Uma linha de ingrediente do formulário.
+     *
+     * O campo unidadeMedida recebe o código da unidade (G, KG, ML, L, UN) ou,
+     * para medida caseira, "M" seguido do id da medida (ex.: "M12").
+     */
     public static class Item {
+
+        private static final String PREFIXO_MEDIDA = "M";
 
         @NotNull(message = "Selecione o ingrediente.")
         private Long ingredienteId;
@@ -68,8 +75,8 @@ public class ReceitaForm {
         @Digits(integer = 9, fraction = 3, message = "Use no máximo 3 casas decimais.")
         private BigDecimal quantidade;
 
-        @NotNull(message = "Selecione a unidade.")
-        private UnidadeMedida unidadeMedida;
+        @NotBlank(message = "Selecione a unidade.")
+        private String unidadeMedida;
 
         public Item() {
         }
@@ -77,7 +84,39 @@ public class ReceitaForm {
         public Item(Long ingredienteId, BigDecimal quantidade, UnidadeMedida unidadeMedida) {
             this.ingredienteId = ingredienteId;
             this.quantidade = quantidade;
-            this.unidadeMedida = unidadeMedida;
+            this.unidadeMedida = unidadeMedida != null ? unidadeMedida.name() : null;
+        }
+
+        public static Item de(ReceitaIngrediente item) {
+            Item linha = new Item(item.getIngrediente().getId(), item.getQuantidade(), item.getUnidadeMedida());
+            if (item.getMedida() != null) {
+                linha.setUnidadeMedida(PREFIXO_MEDIDA + item.getMedida().getId());
+            }
+            return linha;
+        }
+
+        /** Id da medida caseira escolhida, ou null se foi escolhida uma unidade. */
+        public Long medidaId() {
+            if (unidadeMedida == null || !unidadeMedida.matches(PREFIXO_MEDIDA + "\\d{1,18}")) {
+                return null;
+            }
+            return Long.valueOf(unidadeMedida.substring(PREFIXO_MEDIDA.length()));
+        }
+
+        /** Unidade escolhida, ou null se foi escolhida uma medida caseira (ou o valor é inválido). */
+        public UnidadeMedida unidade() {
+            if (unidadeMedida == null || medidaId() != null) {
+                return null;
+            }
+            try {
+                return UnidadeMedida.valueOf(unidadeMedida);
+            } catch (IllegalArgumentException e) {
+                return null;
+            }
+        }
+
+        public ItemReceitaRequest paraRequisicao() {
+            return new ItemReceitaRequest(ingredienteId, quantidade, unidade(), medidaId());
         }
 
         public Long getIngredienteId() {
@@ -96,11 +135,11 @@ public class ReceitaForm {
             this.quantidade = quantidade;
         }
 
-        public UnidadeMedida getUnidadeMedida() {
+        public String getUnidadeMedida() {
             return unidadeMedida;
         }
 
-        public void setUnidadeMedida(UnidadeMedida unidadeMedida) {
+        public void setUnidadeMedida(String unidadeMedida) {
             this.unidadeMedida = unidadeMedida;
         }
     }
@@ -124,14 +163,14 @@ public class ReceitaForm {
         form.setMargemLucro(receita.getMargemLucro());
         form.setImagemUrl(receita.getImagemUrl());
         for (ReceitaIngrediente item : receita.getItens()) {
-            form.getItens().add(new Item(item.getIngrediente().getId(), item.getQuantidade(), item.getUnidadeMedida()));
+            form.getItens().add(Item.de(item));
         }
         return form;
     }
 
     public ReceitaRequest paraRequisicao() {
         List<ItemReceitaRequest> ingredientes = itens.stream()
-                .map(i -> new ItemReceitaRequest(i.getIngredienteId(), i.getQuantidade(), i.getUnidadeMedida()))
+                .map(Item::paraRequisicao)
                 .toList();
         return new ReceitaRequest(nome, descricao, modoPreparo, categoriaId, porcoes, margemLucro, imagemUrl,
                 ingredientes);

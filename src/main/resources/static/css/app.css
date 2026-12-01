@@ -416,7 +416,7 @@ a:hover { color: var(--verde-900); }
 /* ---------- Itens do formulário de receita ---------- */
 .item-linha {
     display: grid;
-    grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr) minmax(0, .9fr) minmax(0, .9fr) auto;
+    grid-template-columns: minmax(0, 2fr) minmax(0, .9fr) minmax(0, 1.3fr) minmax(0, .8fr) auto;
     gap: 10px;
     align-items: start;
     padding: 12px 0;
@@ -425,7 +425,7 @@ a:hover { color: var(--verde-900); }
 .item-linha:last-of-type { border-bottom: 0; }
 .item-cabecalho {
     display: grid;
-    grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr) minmax(0, .9fr) minmax(0, .9fr) 34px;
+    grid-template-columns: minmax(0, 2fr) minmax(0, .9fr) minmax(0, 1.3fr) minmax(0, .8fr) 34px;
     gap: 10px;
     font-size: .75rem;
     text-transform: uppercase;

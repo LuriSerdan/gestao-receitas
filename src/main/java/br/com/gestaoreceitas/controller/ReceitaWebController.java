@@ -2,6 +2,7 @@ package br.com.gestaoreceitas.controller;
 
 import br.com.gestaoreceitas.dto.CategoriaResponse;
 import br.com.gestaoreceitas.dto.IngredienteOpcao;
+import br.com.gestaoreceitas.dto.MedidaCaseiraResponse;
 import br.com.gestaoreceitas.dto.ReceitaForm;
 import br.com.gestaoreceitas.dto.ReceitaResponse;
 import br.com.gestaoreceitas.dto.ReceitaResumoResponse;
@@ -11,6 +12,7 @@ import br.com.gestaoreceitas.model.Receita;
 import br.com.gestaoreceitas.model.UnidadeMedida;
 import br.com.gestaoreceitas.service.CategoriaService;
 import br.com.gestaoreceitas.service.IngredienteService;
+import br.com.gestaoreceitas.service.MedidaCaseiraService;
 import br.com.gestaoreceitas.service.ReceitaService;
 import jakarta.validation.Valid;
 import org.springframework.stereotype.Controller;
@@ -41,12 +43,14 @@ public class ReceitaWebController {
     private final ReceitaService receitaService;
     private final CategoriaService categoriaService;
     private final IngredienteService ingredienteService;
+    private final MedidaCaseiraService medidaCaseiraService;
 
     public ReceitaWebController(ReceitaService receitaService, CategoriaService categoriaService,
-                                IngredienteService ingredienteService) {
+                                IngredienteService ingredienteService, MedidaCaseiraService medidaCaseiraService) {
         this.receitaService = receitaService;
         this.categoriaService = categoriaService;
         this.ingredienteService = ingredienteService;
+        this.medidaCaseiraService = medidaCaseiraService;
     }
 
     @GetMapping
@@ -140,6 +144,8 @@ public class ReceitaWebController {
                 .map(IngredienteOpcao::de)
                 .toList());
         model.addAttribute("unidades", Arrays.stream(UnidadeMedida.values()).map(UnidadeMedidaResponse::de).toList());
+        model.addAttribute("medidas", medidaCaseiraService.listarTodas().stream()
+                .map(MedidaCaseiraResponse::de).toList());
     }
 
     private java.util.List<CategoriaResponse> categorias() {
