@@ -59,14 +59,18 @@
                     <td class="num fw-semibold" th:text="${@fmt.moeda(i.precoCompra)}">R$ 0,00</td>
                     <td><span class="selo selo-cinza" th:text="${i.unidadeSigla}">kg</span></td>
                     <td class="num" th:text="${@fmt.quantidade(i.quantidadeCompra)} + ' ' + ${i.unidadeSigla}">1 kg</td>
-                    <td class="num"
-                        th:text="${i.estoqueAtual != null} ? ${@fmt.quantidade(i.estoqueAtual)} + ' ' + ${i.unidadeSigla} : '—'">—</td>
+                    <td class="num">
+                        <span th:text="${i.estoqueAtual != null} ? ${@fmt.quantidade(i.estoqueAtual)} + ' ' + ${i.unidadeSigla} : '—'">—</span>
+                        <div th:if="${i.situacaoEstoque == 'BAIXO' or (i.situacaoEstoque == 'ZERADO' and i.estoqueMinimo != null)}">
+                            <span th:replace="~{fragments/estoque :: selo(${i.situacaoEstoque})}"></span>
+                        </div>
+                    </td>
                     <td>
                         <span th:if="${i.ativo}" class="selo selo-verde"><i class="bi bi-check-circle"></i> Ativo</span>
                         <span th:unless="${i.ativo}" class="selo selo-alerta"><i class="bi bi-pause-circle"></i> Desativado</span>
                     </td>
                     <td class="acoes">
-                        <a th:href="@{/ingredientes/{id}(id=${i.id})}" class="btn btn-icone" title="Histórico de preços">
+                        <a th:href="@{/ingredientes/{id}(id=${i.id})}" class="btn btn-icone" title="Detalhes: preços, medidas e estoque">
                             <i class="bi bi-graph-up"></i>
                         </a>
                         <a th:href="@{/ingredientes/{id}/editar(id=${i.id})}" class="btn btn-icone" title="Editar">

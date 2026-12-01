@@ -339,6 +339,12 @@ a:hover { color: var(--verde-900); }
 .selo-escuro { background: var(--verde-700); color: #fff; }
 .selo-alerta { background: var(--alerta-fundo); color: var(--alerta); }
 .selo-cinza { background: var(--cinza-100); color: var(--cinza-500); }
+.selo-perigo { background: var(--perigo-fundo); color: var(--perigo); }
+a.selo { text-decoration: none; }
+.alerta-estoque { border-left: 4px solid var(--alerta); }
+.alerta-estoque h2 i { color: var(--alerta); }
+.qtd-positiva { color: var(--verde-700); }
+.qtd-negativa { color: var(--perigo); }
 
 /* ---------- Cartões de receita ---------- */
 .grade-receitas {

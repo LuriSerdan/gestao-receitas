@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout('Estoque', 'estoque', ~{::main}, ~{})}">
+<body>
+<main class="pagina">
+
+    <div class="pagina-cabecalho">
+        <div>
+            <h1>Estoque</h1>
+            <p>Quantidade disponível de cada ingrediente, na unidade de compra.</p>
+        </div>
+        <div class="pagina-acoes">
+            <a th:href="@{/producoes/nova}" class="btn btn-primario"><i class="bi bi-fire"></i> Registrar produção</a>
+        </div>
+    </div>
+
+    <div class="alert alert-warning" th:if="${alertas > 0}">
+        <i class="bi bi-exclamation-triangle me-1"></i>
+        <strong th:text="${alertas}">0</strong> ingrediente(s) sem estoque ou abaixo do mínimo.
+    </div>
+
+    <div class="row g-3">
+        <div class="col-xl-7">
+            <div class="cartao cartao-sem-borda">
+                <div class="cartao-cabecalho px-3 pt-3">
+                    <h2>Ingredientes</h2>
+                    <small>Clique no ingrediente para registrar uma entrada</small>
+                </div>
+                <div class="table-responsive">
+                    <table class="table tabela">
+                        <thead>
+                        <tr>
+                            <th>Ingrediente</th>
+                            <th class="num">Estoque atual</th>
+                            <th class="num">Mínimo</th>
+                            <th>Situação</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="i : ${ingredientes}">
+                            <td><a th:href="@{/ingredientes/{id}(id=${i.id})} + '#estoque'" class="fw-medium" th:text="${i.nome}">Farinha</a></td>
+                            <td class="num"
+                                th:text="${i.estoqueAtual != null} ? ${@fmt.quantidade(i.estoqueAtual)} + ' ' + ${i.unidadeSigla} : '—'">—</td>
+                            <td class="num"
+                                th:text="${i.estoqueMinimo != null} ? ${@fmt.quantidade(i.estoqueMinimo)} + ' ' + ${i.unidadeSigla} : '—'">—</td>
+                            <td><span th:replace="~{fragments/estoque :: selo(${i.situacaoEstoque})}"></span></td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-5">
+            <div class="cartao cartao-sem-borda">
+                <div class="cartao-cabecalho px-3 pt-3">
+                    <h2>Últimas movimentações</h2>
+                </div>
+                <div class="vazio" th:if="${#lists.isEmpty(movimentacoes)}">
+                    <i class="bi bi-box-seam"></i>
+                    <p>Nenhuma movimentação registrada ainda.</p>
+                </div>
+                <div class="table-responsive" th:unless="${#lists.isEmpty(movimentacoes)}">
+                    <table class="table tabela">
+                        <thead>
+                        <tr>
+                            <th>Data</th>
+                            <th>Ingrediente</th>
+                            <th class="num">Quantidade</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="m : ${movimentacoes}">
+                            <td class="small" th:text="${@fmt.dataHora(m.dataMovimento)}">01/01/2026</td>
+                            <td>
+                                <a th:href="@{/ingredientes/{id}(id=${m.ingredienteId})} + '#estoque'" th:text="${m.ingredienteNome}">Farinha</a>
+                                <div class="small text-secondary" th:text="${m.tipoDescricao}">Entrada</div>
+                            </td>
+                            <td class="num fw-semibold" th:classappend="${m.quantidade.signum() >= 0} ? 'qtd-positiva' : 'qtd-negativa'"
+                                th:text="(${m.quantidade.signum() > 0} ? '+' : '') + ${@fmt.quantidade(m.quantidade)} + ' ' + ${m.unidadeSigla}">+1 kg</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+</body>
+</html>

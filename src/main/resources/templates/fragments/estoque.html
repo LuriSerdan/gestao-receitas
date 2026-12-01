@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!--
+  Selo da situação do estoque de um ingrediente.
+  Uso: <span th:replace="~{fragments/estoque :: selo(${ingrediente.situacaoEstoque})}"></span>
+-->
+<th:block th:fragment="selo(situacao)">
+    <span th:if="${situacao == 'ZERADO'}" class="selo selo-perigo"><i class="bi bi-x-circle"></i> Sem estoque</span>
+    <span th:if="${situacao == 'BAIXO'}" class="selo selo-alerta"><i class="bi bi-exclamation-triangle"></i> Baixo</span>
+    <span th:if="${situacao == 'OK'}" class="selo selo-verde"><i class="bi bi-check-circle"></i> OK</span>
+    <span th:if="${situacao == 'SEM_CONTROLE'}" class="selo selo-cinza">Não controlado</span>
+</th:block>
+</body>
+</html>

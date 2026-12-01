@@ -36,6 +36,16 @@ public record IngredienteRequest(
 
         @DecimalMin(value = "0.0", message = "O estoque não pode ser negativo.")
         @Digits(integer = 9, fraction = 3, message = "O estoque deve ter no máximo 3 casas decimais.")
-        BigDecimal estoqueAtual
+        BigDecimal estoqueAtual,
+
+        @DecimalMin(value = "0.0", message = "O estoque mínimo não pode ser negativo.")
+        @Digits(integer = 9, fraction = 3, message = "O estoque mínimo deve ter no máximo 3 casas decimais.")
+        BigDecimal estoqueMinimo
 ) {
+
+    /** Sem estoque mínimo. */
+    public IngredienteRequest(String nome, UnidadeMedida unidadeMedida, BigDecimal precoCompra,
+                              BigDecimal quantidadeCompra, BigDecimal estoqueAtual) {
+        this(nome, unidadeMedida, precoCompra, quantidadeCompra, estoqueAtual, null);
+    }
 }

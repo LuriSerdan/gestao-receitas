@@ -52,6 +52,10 @@ public class Ingrediente {
     @Column(name = "estoque_atual", precision = 12, scale = 3)
     private BigDecimal estoqueAtual;
 
+    /** Estoque mínimo desejado, na unidadeMedida (opcional). Abaixo dele o sistema alerta. */
+    @Column(name = "estoque_minimo", precision = 12, scale = 3)
+    private BigDecimal estoqueMinimo;
+
     /** true = veio da carga inicial; false = criado por um usuário. */
     @Column(name = "pre_cadastrado", nullable = false)
     private boolean preCadastrado = false;
@@ -132,6 +136,14 @@ public class Ingrediente {
 
     public void setEstoqueAtual(BigDecimal estoqueAtual) {
         this.estoqueAtual = estoqueAtual;
+    }
+
+    public BigDecimal getEstoqueMinimo() {
+        return estoqueMinimo;
+    }
+
+    public void setEstoqueMinimo(BigDecimal estoqueMinimo) {
+        this.estoqueMinimo = estoqueMinimo;
     }
 
     public boolean isPreCadastrado() {

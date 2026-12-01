@@ -34,6 +34,10 @@ public class IngredienteForm {
     @Digits(integer = 9, fraction = 3, message = "Use no máximo 3 casas decimais.")
     private BigDecimal estoqueAtual;
 
+    @DecimalMin(value = "0.0", message = "O estoque mínimo não pode ser negativo.")
+    @Digits(integer = 9, fraction = 3, message = "Use no máximo 3 casas decimais.")
+    private BigDecimal estoqueMinimo;
+
     public static IngredienteForm de(Ingrediente ingrediente) {
         IngredienteForm form = new IngredienteForm();
         form.setNome(ingrediente.getNome());
@@ -41,11 +45,13 @@ public class IngredienteForm {
         form.setPrecoCompra(ingrediente.getPrecoCompra());
         form.setQuantidadeCompra(ingrediente.getQuantidadeCompra());
         form.setEstoqueAtual(ingrediente.getEstoqueAtual());
+        form.setEstoqueMinimo(ingrediente.getEstoqueMinimo());
         return form;
     }
 
     public IngredienteRequest paraRequisicao() {
-        return new IngredienteRequest(nome, unidadeMedida, precoCompra, quantidadeCompra, estoqueAtual);
+        return new IngredienteRequest(nome, unidadeMedida, precoCompra, quantidadeCompra, estoqueAtual,
+                estoqueMinimo);
     }
 
     public String getNome() {
@@ -86,5 +92,13 @@ public class IngredienteForm {
 
     public void setEstoqueAtual(BigDecimal estoqueAtual) {
         this.estoqueAtual = estoqueAtual;
+    }
+
+    public BigDecimal getEstoqueMinimo() {
+        return estoqueMinimo;
+    }
+
+    public void setEstoqueMinimo(BigDecimal estoqueMinimo) {
+        this.estoqueMinimo = estoqueMinimo;
     }
 }

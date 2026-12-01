@@ -7,6 +7,7 @@ import br.com.gestaoreceitas.dto.ReceitaForm;
 import br.com.gestaoreceitas.dto.ReceitaResponse;
 import br.com.gestaoreceitas.dto.ReceitaResumoResponse;
 import br.com.gestaoreceitas.dto.UnidadeMedidaResponse;
+import br.com.gestaoreceitas.exception.ConflitoException;
 import br.com.gestaoreceitas.exception.RegraNegocioException;
 import br.com.gestaoreceitas.model.Receita;
 import br.com.gestaoreceitas.model.UnidadeMedida;
@@ -127,7 +128,12 @@ public class ReceitaWebController {
 
     @PostMapping("/{id}/excluir")
     public String excluir(@PathVariable Long id, RedirectAttributes redirect) {
-        receitaService.excluir(id);
+        try {
+            receitaService.excluir(id);
+        } catch (ConflitoException e) {
+            redirect.addFlashAttribute("erro", e.getMessage());
+            return "redirect:/receitas/" + id;
+        }
         redirect.addFlashAttribute("sucesso", "Receita excluída.");
         return "redirect:/receitas";
     }

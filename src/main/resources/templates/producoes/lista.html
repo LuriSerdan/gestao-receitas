@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout('Produção', 'producoes', ~{::main}, ~{})}">
+<body>
+<main class="pagina">
+
+    <div class="pagina-cabecalho">
+        <div>
+            <h1>Produção</h1>
+            <p>Receitas produzidas. Cada produção baixa do estoque os ingredientes usados.</p>
+        </div>
+        <div class="pagina-acoes">
+            <a th:href="@{/producoes/nova}" class="btn btn-primario"><i class="bi bi-plus-lg"></i> Registrar produção</a>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-3" th:unless="${#lists.isEmpty(producoes)}">
+        <div class="col-6 col-xl-3">
+            <div class="cartao indicador">
+                <span class="indicador-icone"><i class="bi bi-fire"></i></span>
+                <div>
+                    <div class="indicador-rotulo">Produções</div>
+                    <div class="indicador-valor" th:text="${#lists.size(producoes)}">0</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-xl-3">
+            <div class="cartao indicador">
+                <span class="indicador-icone"><i class="bi bi-stack"></i></span>
+                <div>
+                    <div class="indicador-rotulo">Lotes</div>
+                    <div class="indicador-valor" th:text="${totalLotes}">0</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-xl-3">
+            <div class="cartao indicador">
+                <span class="indicador-icone"><i class="bi bi-people"></i></span>
+                <div>
+                    <div class="indicador-rotulo">Porções produzidas</div>
+                    <div class="indicador-valor" th:text="${totalPorcoes}">0</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-xl-3">
+            <div class="cartao indicador">
+                <span class="indicador-icone"><i class="bi bi-cash-coin"></i></span>
+                <div>
+                    <div class="indicador-rotulo">Custo de produção</div>
+                    <div class="indicador-valor" th:text="${@fmt.moeda(custoTotal)}">R$ 0,00</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="cartao cartao-sem-borda">
+        <div class="vazio" th:if="${#lists.isEmpty(producoes)}">
+            <i class="bi bi-fire"></i>
+            <p>Nenhuma produção registrada ainda.</p>
+            <a th:href="@{/producoes/nova}" class="btn btn-primario">Registrar a primeira produção</a>
+        </div>
+        <div class="table-responsive" th:unless="${#lists.isEmpty(producoes)}">
+            <table class="table tabela">
+                <thead>
+                <tr>
+                    <th>Data</th>
+                    <th>Receita</th>
+                    <th class="num">Lotes</th>
+                    <th class="num">Porções</th>
+                    <th class="num">Custo total</th>
+                    <th class="num">Custo por porção</th>
+                    <th>Observação</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="p : ${producoes}">
+                    <td th:text="${#temporals.format(p.dataProducao, 'dd/MM/yyyy')}">01/01/2026</td>
+                    <td><a th:href="@{/receitas/{id}(id=${p.receitaId})}" th:text="${p.receitaNome}">Receita</a></td>
+                    <td class="num" th:text="${p.lotes}">1</td>
+                    <td class="num" th:text="${p.porcoes}">4</td>
+                    <td class="num fw-semibold" th:text="${@fmt.moeda(p.custoTotal)}">R$ 0,00</td>
+                    <td class="num" th:text="${@fmt.moeda(p.custoPorPorcao)}">R$ 0,00</td>
+                    <td class="small text-secondary" th:text="${p.observacao}">—</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <p class="form-text mt-2">
+        O custo é calculado com os preços dos ingredientes no dia em que a produção foi registrada.
+    </p>
+</main>
+</body>
+</html>

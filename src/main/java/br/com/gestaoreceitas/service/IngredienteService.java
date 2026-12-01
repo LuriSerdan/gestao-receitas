@@ -24,6 +24,7 @@ import java.util.List;
  *   histórico de preços.
  * - Ingrediente com medidas caseiras também não pode mudar de grandeza, pois as
  *   equivalências das medidas deixariam de valer.
+ * - Mudanças no estoque informado no cadastro geram uma movimentação de ajuste.
  */
 @Service
 public class IngredienteService {
@@ -33,17 +34,20 @@ public class IngredienteService {
     private final ReceitaService receitaService;
     private final HistoricoPrecoService historicoPrecoService;
     private final MedidaCaseiraService medidaCaseiraService;
+    private final EstoqueService estoqueService;
 
     public IngredienteService(IngredienteRepository ingredienteRepository,
                               ReceitaIngredienteRepository receitaIngredienteRepository,
                               ReceitaService receitaService,
                               HistoricoPrecoService historicoPrecoService,
-                              MedidaCaseiraService medidaCaseiraService) {
+                              MedidaCaseiraService medidaCaseiraService,
+                              EstoqueService estoqueService) {
         this.ingredienteRepository = ingredienteRepository;
         this.receitaIngredienteRepository = receitaIngredienteRepository;
         this.receitaService = receitaService;
         this.historicoPrecoService = historicoPrecoService;
         this.medidaCaseiraService = medidaCaseiraService;
+        this.estoqueService = estoqueService;
     }
 
     /**
@@ -79,9 +83,10 @@ public class IngredienteService {
         }
         Ingrediente ingrediente = new Ingrediente(nome, dados.unidadeMedida(), dados.precoCompra(),
                 dados.quantidadeCompra(), false);
-        ingrediente.setEstoqueAtual(dados.estoqueAtual());
+        ingrediente.setEstoqueMinimo(dados.estoqueMinimo());
         Ingrediente salvo = ingredienteRepository.save(ingrediente);
         historicoPrecoService.registrar(salvo);
+        estoqueService.definirEstoque(salvo, dados.estoqueAtual(), "Estoque inicial");
         return salvo;
     }
 
@@ -122,7 +127,8 @@ public class IngredienteService {
         ingrediente.setUnidadeMedida(novaUnidade);
         ingrediente.setPrecoCompra(dados.precoCompra());
         ingrediente.setQuantidadeCompra(dados.quantidadeCompra());
-        ingrediente.setEstoqueAtual(dados.estoqueAtual());
+        ingrediente.setEstoqueMinimo(dados.estoqueMinimo());
+        estoqueService.definirEstoque(ingrediente, dados.estoqueAtual(), "Ajuste no cadastro do ingrediente");
 
         if (precoMudou) {
             historicoPrecoService.registrar(ingrediente);
@@ -154,7 +160,8 @@ public class IngredienteService {
 
     /**
      * Exclusão física, permitida somente se nenhuma receita usar o ingrediente.
-     * O histórico de preços e as medidas caseiras do ingrediente são excluídos junto.
+     * O histórico de preços, as medidas caseiras e as movimentações de estoque do
+     * ingrediente são excluídos junto.
      */
     @Transactional
     public void excluir(Long id) {
@@ -166,6 +173,7 @@ public class IngredienteService {
         }
         historicoPrecoService.excluirDoIngrediente(id);
         medidaCaseiraService.excluirDoIngrediente(id);
+        estoqueService.excluirDoIngrediente(id);
         ingredienteRepository.delete(ingrediente);
     }
 }

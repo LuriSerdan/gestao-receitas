@@ -1,14 +1,17 @@
 package br.com.gestaoreceitas.controller;
 
 import br.com.gestaoreceitas.dto.IngredienteForm;
+import br.com.gestaoreceitas.dto.EntradaEstoqueRequest;
 import br.com.gestaoreceitas.dto.IngredienteResponse;
 import br.com.gestaoreceitas.dto.MedidaCaseiraRequest;
 import br.com.gestaoreceitas.dto.MedidaCaseiraResponse;
+import br.com.gestaoreceitas.dto.MovimentacaoResponse;
 import br.com.gestaoreceitas.dto.UnidadeMedidaResponse;
 import br.com.gestaoreceitas.exception.ConflitoException;
 import br.com.gestaoreceitas.exception.RecursoDuplicadoException;
 import br.com.gestaoreceitas.exception.RegraNegocioException;
 import br.com.gestaoreceitas.model.UnidadeMedida;
+import br.com.gestaoreceitas.service.EstoqueService;
 import br.com.gestaoreceitas.service.HistoricoPrecoService;
 import br.com.gestaoreceitas.service.IngredienteService;
 import br.com.gestaoreceitas.service.MedidaCaseiraService;
@@ -37,13 +40,16 @@ public class IngredienteWebController {
     private final IngredienteService ingredienteService;
     private final HistoricoPrecoService historicoPrecoService;
     private final MedidaCaseiraService medidaCaseiraService;
+    private final EstoqueService estoqueService;
 
     public IngredienteWebController(IngredienteService ingredienteService,
                                     HistoricoPrecoService historicoPrecoService,
-                                    MedidaCaseiraService medidaCaseiraService) {
+                                    MedidaCaseiraService medidaCaseiraService,
+                                    EstoqueService estoqueService) {
         this.ingredienteService = ingredienteService;
         this.historicoPrecoService = historicoPrecoService;
         this.medidaCaseiraService = medidaCaseiraService;
+        this.estoqueService = estoqueService;
     }
 
     @ModelAttribute("unidades")
@@ -96,7 +102,25 @@ public class IngredienteWebController {
         model.addAttribute("unidadesMedida", Arrays.stream(UnidadeMedida.values())
                 .filter(u -> u.isCompativelCom(unidadeCompra))
                 .map(UnidadeMedidaResponse::de).toList());
+        model.addAttribute("movimentacoes", estoqueService.movimentacoesDoIngrediente(id).stream()
+                .map(MovimentacaoResponse::de).toList());
         return "ingredientes/detalhe";
+    }
+
+    @PostMapping("/{id}/entradas")
+    public String registrarEntrada(@PathVariable Long id, @Valid @ModelAttribute EntradaEstoqueRequest entrada,
+                                   BindingResult resultado, RedirectAttributes redirect) {
+        if (resultado.hasErrors()) {
+            redirect.addFlashAttribute("erro", resultado.getAllErrors().get(0).getDefaultMessage());
+        } else {
+            try {
+                estoqueService.registrarEntrada(id, entrada);
+                redirect.addFlashAttribute("sucesso", "Entrada registrada no estoque.");
+            } catch (RegraNegocioException e) {
+                redirect.addFlashAttribute("erro", e.getMessage());
+            }
+        }
+        return "redirect:/ingredientes/" + id + "#estoque";
     }
 
     @PostMapping("/{id}/medidas")

@@ -42,6 +42,9 @@ class IngredienteServiceTest {
     @Mock
     private MedidaCaseiraService medidaCaseiraService;
 
+    @Mock
+    private EstoqueService estoqueService;
+
     @InjectMocks
     private IngredienteService ingredienteService;
 
@@ -58,6 +61,7 @@ class IngredienteServiceTest {
         assertThat(criado.isAtivo()).isTrue();
         assertThat(criado.getPrecoCompra()).isEqualByComparingTo("8.00");
         verify(historicoPrecoService).registrar(criado);
+        verify(estoqueService).definirEstoque(criado, null, "Estoque inicial");
     }
 
     @Test
@@ -122,6 +126,7 @@ class IngredienteServiceTest {
 
         verify(historicoPrecoService).excluirDoIngrediente(1L);
         verify(medidaCaseiraService).excluirDoIngrediente(1L);
+        verify(estoqueService).excluirDoIngrediente(1L);
         verify(ingredienteRepository).delete(farinha);
     }
 

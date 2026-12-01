@@ -4,6 +4,7 @@ import br.com.gestaoreceitas.dto.ItemReceitaRequest;
 import br.com.gestaoreceitas.dto.ReceitaRequest;
 import br.com.gestaoreceitas.dto.ResumoFinanceiroResponse;
 import br.com.gestaoreceitas.dto.SimulacaoRequest;
+import br.com.gestaoreceitas.exception.ConflitoException;
 import br.com.gestaoreceitas.exception.RecursoNaoEncontradoException;
 import br.com.gestaoreceitas.exception.RegraNegocioException;
 import br.com.gestaoreceitas.model.Categoria;
@@ -15,6 +16,7 @@ import br.com.gestaoreceitas.model.UnidadeMedida;
 import br.com.gestaoreceitas.repository.CategoriaRepository;
 import br.com.gestaoreceitas.repository.IngredienteRepository;
 import br.com.gestaoreceitas.repository.MedidaCaseiraRepository;
+import br.com.gestaoreceitas.repository.ProducaoRepository;
 import br.com.gestaoreceitas.repository.ReceitaRepository;
 import br.com.gestaoreceitas.service.CalculoCustoService.ItemCalculo;
 import br.com.gestaoreceitas.service.CalculoCustoService.ResultadoFinanceiro;
@@ -52,15 +54,17 @@ public class ReceitaService {
     private final IngredienteRepository ingredienteRepository;
     private final CalculoCustoService calculoCustoService;
     private final MedidaCaseiraRepository medidaCaseiraRepository;
+    private final ProducaoRepository producaoRepository;
 
     public ReceitaService(ReceitaRepository receitaRepository, CategoriaRepository categoriaRepository,
                           IngredienteRepository ingredienteRepository, CalculoCustoService calculoCustoService,
-                          MedidaCaseiraRepository medidaCaseiraRepository) {
+                          MedidaCaseiraRepository medidaCaseiraRepository, ProducaoRepository producaoRepository) {
         this.receitaRepository = receitaRepository;
         this.categoriaRepository = categoriaRepository;
         this.ingredienteRepository = ingredienteRepository;
         this.calculoCustoService = calculoCustoService;
         this.medidaCaseiraRepository = medidaCaseiraRepository;
+        this.producaoRepository = producaoRepository;
     }
 
     /** Item da requisição já validado, com o ingrediente e a medida caseira (se houver) carregados. */
@@ -152,10 +156,16 @@ public class ReceitaService {
         return receita;
     }
 
+    /** Exclui a receita. Receitas com produções registradas não podem ser excluídas (histórico). */
     @Transactional
     public void excluir(Long id) {
         Receita receita = receitaRepository.findById(id)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Receita não encontrada."));
+        long producoes = producaoRepository.countByReceitaId(id);
+        if (producoes > 0) {
+            throw new ConflitoException("A receita tem " + producoes + " produção(ões) registrada(s) e não pode "
+                    + "ser excluída, para não perder o histórico.");
+        }
         receitaRepository.delete(receita);
     }
 

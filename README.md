@@ -318,6 +318,11 @@ o arredondamento para 2 casas acontece só na apresentação.
   receitas não podem ser excluídas, e um ingrediente com medidas não pode mudar de grandeza.
 - **Histórico de preços**: cada cadastro ou mudança de preço, quantidade ou unidade de compra gera um
   registro, comparado pelo preço de referência (R$/kg, R$/L ou R$/un).
+- **Estoque e produção**: o estoque fica na unidade de compra. Entradas em outra unidade compatível são
+  convertidas (500 g → 0,5 kg). Uma produção é a receita inteira feita N vezes (lotes, sem ajuste de
+  porções): para cada ingrediente, quantidade usada × lotes, convertida para a unidade de compra, sai do
+  estoque. A produção só é registrada se houver estoque de todos os ingredientes, e guarda o custo do dia.
+  Alterar o estoque no cadastro do ingrediente gera um ajuste. Receitas com produções não podem ser excluídas.
 - Ao alterar o preço, a quantidade ou a unidade de um ingrediente, **todas as receitas que o usam são
   recalculadas**.
 - A quantidade de porções é fixa: não há ajuste de porções.
@@ -341,7 +346,9 @@ receitas, incluindo a data inicial e a data final.
 | `/` | Dashboard |
 | `/receitas`, `/receitas/nova`, `/receitas/{id}`, `/receitas/{id}/editar` | Receitas |
 | `/ingredientes`, `/ingredientes/novo`, `/ingredientes/{id}/editar` | Ingredientes |
-| `/ingredientes/{id}` | Histórico de preços (tabela e gráfico) e medidas caseiras do ingrediente |
+| `/ingredientes/{id}` | Histórico de preços (tabela e gráfico), medidas caseiras, estoque e entradas do ingrediente |
+| `/estoque` | Situação do estoque de todos os ingredientes e últimas movimentações |
+| `/producoes`, `/producoes/nova` | Produções registradas e registro de produção (com verificação do estoque) |
 | `/categorias`, `/categorias/nova`, `/categorias/{id}/editar` | Categorias |
 | `/relatorios?inicio=AAAA-MM-DD&fim=AAAA-MM-DD` | Relatórios |
 | `/admin/usuarios` | Usuários (somente ADMIN) |
@@ -373,6 +380,12 @@ exigem o **token CSRF** no cabeçalho `X-CSRF-TOKEN` (obtido em `GET /api/auth/c
 | GET | `/api/ingredientes/{id}/medidas` | Medidas caseiras do ingrediente | 200, 404 |
 | POST | `/api/ingredientes/{id}/medidas` | Cria medida (`nome`, `quantidade`, `unidadeMedida`) | 201, 400, 404, 409 |
 | DELETE | `/api/ingredientes/{id}/medidas/{medidaId}` | Exclui medida (bloqueado se usada) | 204, 404, 409 |
+| POST | `/api/estoque/{ingredienteId}/entradas` | Entrada no estoque (`quantidade`, `unidadeMedida`, `observacao`) | 201, 400, 404 |
+| GET | `/api/estoque/movimentacoes?ingredienteId=` | Últimas movimentações | 200, 404 |
+| GET | `/api/estoque/alertas` | Ingredientes com estoque igual ou abaixo do mínimo | 200 |
+| GET | `/api/producoes` | Produções registradas | 200 |
+| GET | `/api/producoes/necessidades?receitaId=&lotes=` | Consumo previsto e estoque disponível | 200, 400, 404 |
+| POST | `/api/producoes` | Registra produção e baixa o estoque (`receitaId`, `lotes`, `dataProducao`, `observacao`) | 201, 400, 404 |
 | GET | `/api/receitas?nome=&categoriaId=` | Lista/busca receitas | 200 |
 | GET | `/api/receitas/{id}` | Detalhe com ingredientes e custos | 200, 404 |
 | POST | `/api/receitas` | Cria e calcula | 201, 400 |

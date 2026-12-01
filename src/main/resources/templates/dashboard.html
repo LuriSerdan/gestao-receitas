@@ -55,6 +55,23 @@
         </div>
     </div>
 
+    <!-- Estoque baixo -->
+    <div class="cartao alerta-estoque mb-3" th:unless="${#lists.isEmpty(estoqueBaixo)}">
+        <div class="cartao-cabecalho">
+            <h2><i class="bi bi-exclamation-triangle"></i> Estoque baixo</h2>
+            <a th:href="@{/estoque}" class="btn btn-sm btn-contorno">Ver estoque</a>
+        </div>
+        <ul class="list-unstyled mb-0 d-flex flex-wrap gap-2">
+            <li th:each="i : ${estoqueBaixo}">
+                <a th:href="@{/ingredientes/{id}(id=${i.id})} + '#estoque'" class="selo selo-alerta">
+                    <span th:text="${i.nome}">Farinha</span>:
+                    <span th:text="${i.estoqueAtual != null} ? ${@fmt.quantidade(i.estoqueAtual)} : '0'">0</span>
+                    / mín. <span th:text="${@fmt.quantidade(i.estoqueMinimo)} + ' ' + ${i.unidadeSigla}">1 kg</span>
+                </a>
+            </li>
+        </ul>
+    </div>
+
     <!-- Sem receitas ainda -->
     <div class="cartao vazio" th:if="${d.totalReceitas == 0}">
         <i class="bi bi-journal-plus"></i>

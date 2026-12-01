@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout('Registrar produção', 'producoes', ~{::main}, ~{})}">
+<body>
+<main class="pagina">
+
+    <a th:href="@{/producoes}" class="voltar"><i class="bi bi-arrow-left"></i> Produção</a>
+
+    <div class="pagina-cabecalho">
+        <div>
+            <h1>Registrar produção</h1>
+            <p>Informe a receita e quantas vezes ela foi feita inteira. Os ingredientes saem do estoque.</p>
+        </div>
+    </div>
+
+    <div class="alert alert-danger" th:if="${erro}">
+        <i class="bi bi-exclamation-triangle me-1"></i> <span th:text="${erro}">Erro</span>
+    </div>
+
+    <div class="row g-3">
+        <div class="col-lg-5">
+            <div class="cartao">
+                <form th:action="@{/producoes}" method="post" id="form-producao">
+                    <div class="mb-3">
+                        <label for="receitaId" class="form-label">Receita</label>
+                        <select id="receitaId" name="receitaId" class="form-select" required>
+                            <option value="">Selecione...</option>
+                            <option th:each="r : ${receitas}" th:value="${r.id}"
+                                    th:text="${r.nome} + ' (' + ${r.porcoes} + ' porç.)'"
+                                    th:selected="${r.id == producao.receitaId}">Receita</option>
+                        </select>
+                    </div>
+                    <div class="row g-3 mb-3">
+                        <div class="col-sm-6">
+                            <label for="lotes" class="form-label">Lotes</label>
+                            <input type="number" id="lotes" name="lotes" class="form-control" min="1" max="1000"
+                                   th:value="${producao.lotes}" required>
+                            <div class="form-text">Vezes que a receita inteira foi feita.</div>
+                        </div>
+                        <div class="col-sm-6">
+                            <label for="dataProducao" class="form-label">Data</label>
+                            <input type="date" id="dataProducao" name="dataProducao" class="form-control"
+                                   th:value="${producao.dataProducao}" th:max="${hoje}">
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="observacao" class="form-label">Observação (opcional)</label>
+                        <input type="text" id="observacao" name="observacao" class="form-control" maxlength="255"
+                               th:value="${producao.observacao}">
+                    </div>
+                    <div class="d-flex flex-wrap gap-2">
+                        <button type="submit" class="btn btn-contorno" formmethod="get" th:formaction="@{/producoes/nova}">
+                            <i class="bi bi-search"></i> Verificar estoque
+                        </button>
+                        <button type="submit" class="btn btn-primario">
+                            <i class="bi bi-check-lg"></i> Registrar produção
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div class="col-lg-7">
+            <div class="cartao cartao-sem-borda">
+                <div class="cartao-cabecalho px-3 pt-3">
+                    <h2>Ingredientes necessários</h2>
+                    <th:block th:unless="${#lists.isEmpty(necessidades)}">
+                        <span th:if="${estoqueSuficiente}" class="selo selo-verde"><i class="bi bi-check-circle"></i> Estoque suficiente</span>
+                        <span th:unless="${estoqueSuficiente}" class="selo selo-perigo"><i class="bi bi-x-circle"></i> Falta estoque</span>
+                    </th:block>
+                </div>
+                <div class="vazio" th:if="${#lists.isEmpty(necessidades)}">
+                    <i class="bi bi-basket"></i>
+                    <p>Escolha a receita e clique em <strong>Verificar estoque</strong> para ver o que será consumido.</p>
+                </div>
+                <div class="table-responsive" th:unless="${#lists.isEmpty(necessidades)}">
+                    <table class="table tabela">
+                        <thead>
+                        <tr>
+                            <th>Ingrediente</th>
+                            <th class="num">Necessário</th>
+                            <th class="num">Em estoque</th>
+                            <th></th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="n : ${necessidades}">
+                            <td><a th:href="@{/ingredientes/{id}(id=${n.ingredienteId})} + '#estoque'" th:text="${n.ingredienteNome}">Farinha</a></td>
+                            <td class="num fw-semibold" th:text="${@fmt.quantidade(n.necessario)} + ' ' + ${n.unidadeSigla}">0,5 kg</td>
+                            <td class="num" th:text="${@fmt.quantidade(n.disponivel)} + ' ' + ${n.unidadeSigla}">1 kg</td>
+                            <td>
+                                <span th:if="${n.suficiente}" class="selo selo-verde"><i class="bi bi-check"></i></span>
+                                <span th:unless="${n.suficiente}" class="selo selo-perigo">Falta</span>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+</body>
+</html>

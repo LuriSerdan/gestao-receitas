@@ -76,6 +76,80 @@
                     </table>
                 </div>
             </div>
+
+            <div class="cartao cartao-sem-borda mt-3" id="estoque">
+                <div class="cartao-cabecalho px-3 pt-3">
+                    <h2>Estoque</h2>
+                    <span th:replace="~{fragments/estoque :: selo(${i.situacaoEstoque})}"></span>
+                </div>
+                <div class="px-3">
+                    <div class="d-flex flex-wrap gap-4 mb-3">
+                        <div>
+                            <div class="small text-secondary">Estoque atual</div>
+                            <div class="fs-5 fw-semibold"
+                                 th:text="${i.estoqueAtual != null} ? ${@fmt.quantidade(i.estoqueAtual)} + ' ' + ${i.unidadeSigla} : 'Não informado'">0 kg</div>
+                        </div>
+                        <div>
+                            <div class="small text-secondary">Estoque mínimo</div>
+                            <div class="fs-5"
+                                 th:text="${i.estoqueMinimo != null} ? ${@fmt.quantidade(i.estoqueMinimo)} + ' ' + ${i.unidadeSigla} : '—'">—</div>
+                        </div>
+                    </div>
+
+                    <form th:action="@{/ingredientes/{id}/entradas(id=${i.id})}" method="post" class="row g-2 align-items-end mb-3">
+                        <div class="col-sm-3">
+                            <label class="form-label small mb-1" for="entrada-quantidade">Registrar entrada</label>
+                            <input type="number" id="entrada-quantidade" name="quantidade" class="form-control"
+                                   min="0" step="any" placeholder="Quantidade" required>
+                        </div>
+                        <div class="col-sm-2">
+                            <select name="unidadeMedida" class="form-select" aria-label="Unidade da entrada">
+                                <option th:each="u : ${unidadesMedida}" th:value="${u.codigo}" th:text="${u.sigla}"
+                                        th:selected="${u.codigo == i.unidadeMedida.name()}">kg</option>
+                            </select>
+                        </div>
+                        <div class="col-sm-5">
+                            <input type="text" name="observacao" class="form-control" maxlength="255"
+                                   placeholder="Observação (ex.: compra no mercado)" aria-label="Observação">
+                        </div>
+                        <div class="col-sm-2 d-grid">
+                            <button type="submit" class="btn btn-primario"><i class="bi bi-box-arrow-in-down"></i> Entrada</button>
+                        </div>
+                    </form>
+                    <p class="small text-secondary mb-2">
+                        Saídas são registradas automaticamente ao <a th:href="@{/producoes/nova}">registrar uma produção</a>.
+                        Para corrigir o estoque, edite o ingrediente (gera um ajuste).
+                    </p>
+                </div>
+
+                <div class="vazio" th:if="${#lists.isEmpty(movimentacoes)}">
+                    <i class="bi bi-box-seam"></i>
+                    <p>Nenhuma movimentação registrada.</p>
+                </div>
+                <div class="table-responsive" th:unless="${#lists.isEmpty(movimentacoes)}">
+                    <table class="table tabela">
+                        <thead>
+                        <tr>
+                            <th>Data</th>
+                            <th>Tipo</th>
+                            <th class="num">Quantidade</th>
+                            <th class="num">Estoque após</th>
+                            <th>Observação</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="m : ${movimentacoes}">
+                            <td th:text="${@fmt.dataHora(m.dataMovimento)}">01/01/2026 10:00</td>
+                            <td th:text="${m.tipoDescricao}">Entrada</td>
+                            <td class="num fw-semibold" th:classappend="${m.quantidade.signum() >= 0} ? 'qtd-positiva' : 'qtd-negativa'"
+                                th:text="(${m.quantidade.signum() > 0} ? '+' : '') + ${@fmt.quantidade(m.quantidade)} + ' ' + ${m.unidadeSigla}">+1 kg</td>
+                            <td class="num" th:text="${@fmt.quantidade(m.estoqueResultante)} + ' ' + ${m.unidadeSigla}">1 kg</td>
+                            <td class="small text-secondary" th:text="${m.observacao}">—</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
         </div>
 
         <div class="col-lg-4">

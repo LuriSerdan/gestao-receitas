@@ -67,7 +67,14 @@
                         <input type="number" th:field="*{estoqueAtual}" class="form-control" min="0" step="any"
                                th:classappend="${#fields.hasErrors('estoqueAtual')} ? 'is-invalid'">
                         <div class="invalid-feedback" th:errors="*{estoqueAtual}"></div>
-                        <div class="form-text">Na mesma unidade de compra.</div>
+                        <div class="form-text">Na mesma unidade de compra. Alterar este valor registra um ajuste no estoque.</div>
+                    </div>
+                    <div class="col-sm-6">
+                        <label for="estoqueMinimo" class="form-label">Estoque mínimo (opcional)</label>
+                        <input type="number" th:field="*{estoqueMinimo}" class="form-control" min="0" step="any"
+                               th:classappend="${#fields.hasErrors('estoqueMinimo')} ? 'is-invalid'">
+                        <div class="invalid-feedback" th:errors="*{estoqueMinimo}"></div>
+                        <div class="form-text">Abaixo dele o sistema mostra um alerta.</div>
                     </div>
                 </div>
 

@@ -2,6 +2,7 @@ package br.com.gestaoreceitas.service;
 
 import br.com.gestaoreceitas.dto.ItemReceitaRequest;
 import br.com.gestaoreceitas.dto.ReceitaRequest;
+import br.com.gestaoreceitas.exception.ConflitoException;
 import br.com.gestaoreceitas.exception.RegraNegocioException;
 import br.com.gestaoreceitas.model.Categoria;
 import br.com.gestaoreceitas.model.Ingrediente;
@@ -12,6 +13,7 @@ import br.com.gestaoreceitas.model.UnidadeMedida;
 import br.com.gestaoreceitas.repository.CategoriaRepository;
 import br.com.gestaoreceitas.repository.IngredienteRepository;
 import br.com.gestaoreceitas.repository.MedidaCaseiraRepository;
+import br.com.gestaoreceitas.repository.ProducaoRepository;
 import br.com.gestaoreceitas.repository.ReceitaRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -52,6 +54,9 @@ class ReceitaServiceTest {
     @Mock
     private MedidaCaseiraRepository medidaCaseiraRepository;
 
+    @Mock
+    private ProducaoRepository producaoRepository;
+
     private ReceitaService receitaService;
 
     private Categoria bolos;
@@ -62,7 +67,7 @@ class ReceitaServiceTest {
     @BeforeEach
     void preparar() {
         receitaService = new ReceitaService(receitaRepository, categoriaRepository, ingredienteRepository,
-                new CalculoCustoService(), medidaCaseiraRepository);
+                new CalculoCustoService(), medidaCaseiraRepository, producaoRepository);
         bolos = comId(new Categoria("Bolos e doces", null), 1L);
         farinha = comId(new Ingrediente("Farinha", KG, bd("8.00"), bd("1"), true), 10L);
         ovos = comId(new Ingrediente("Ovos", UN, bd("12.00"), bd("12"), true), 20L);
@@ -267,6 +272,18 @@ class ReceitaServiceTest {
         assertThat(itemFarinha.getMedida()).isNull();
         assertThat(itemFarinha.getUnidadeMedida()).isEqualTo(G);
         assertThat(receita.getCustoTotal()).isEqualByComparingTo("4.00");
+    }
+
+    @Test
+    void naoExcluiReceitaComProducoes() {
+        Receita receita = receitaExistente();
+        when(receitaRepository.findById(5L)).thenReturn(Optional.of(receita));
+        when(producaoRepository.countByReceitaId(5L)).thenReturn(2L);
+
+        assertThatThrownBy(() -> receitaService.excluir(5L))
+                .isInstanceOf(ConflitoException.class)
+                .hasMessageContaining("produção");
+        verify(receitaRepository, never()).delete(any());
     }
 
     /** Receita de 4 porções e margem 30%, com farinha 250 g e ovos 2 un (custo 4,00). */
